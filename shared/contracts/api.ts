@@ -1,0 +1,155 @@
+export interface HealthResponse {
+  data: {
+    status: "ok";
+    service: string;
+    api_version: string;
+    database: string;
+  };
+  request_id?: string | null;
+}
+
+export interface ApiEnvelope<T> {
+  data: T;
+  request_id?: string | null;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string | null;
+  status: string;
+  language: string;
+  genre: string;
+  target_duration_minutes: number;
+  creative_guidelines: string;
+}
+
+export interface Episode {
+  id: string;
+  project_id: string;
+  number: number;
+  title: string;
+  status: string;
+  synopsis: string | null;
+  target_duration_minutes: number | null;
+  progress: number;
+}
+
+export interface Job {
+  id: string;
+  project_id: string | null;
+  episode_id: string | null;
+  kind: string;
+  status: string;
+  progress: number;
+}
+
+export interface SystemStatus {
+  status: string;
+  database: string;
+  database_path: string;
+  database_bytes: number | null;
+  sqlite_version: string;
+  entities: string[];
+  storage_total_bytes: number | null;
+  storage_free_bytes: number | null;
+}
+
+export interface ProviderStatus {
+  key: string;
+  name: string;
+  category: string;
+  enabled: boolean;
+  status: "available" | "unavailable";
+  version: string | null;
+  last_seen_version: string | null;
+  models: string[];
+}
+
+export interface StoryCharacter { name: string; role: string; description: string; motivation: string }
+export interface StoryPlotBeat { act: string; title: string; summary: string }
+export interface StoryNarrationBlock { text: string; purpose: string }
+export interface StoryDialogueLine { character: string; line: string; stage_direction: string | null }
+export interface StoryScene { number: number; heading: string; summary: string; narration_blocks: StoryNarrationBlock[]; dialogue: StoryDialogueLine[] }
+export interface StoryContent {
+  concept: string;
+  logline: string;
+  synopsis: string;
+  plot_structure: StoryPlotBeat[];
+  characters: StoryCharacter[];
+  conflict: string;
+  twists: string[];
+  climax: string;
+  ending: string;
+  scenes: StoryScene[];
+}
+export interface StoryVersion {
+  id: string;
+  story_id: string;
+  version_number: number;
+  input_data: Record<string, unknown>;
+  content: StoryContent;
+  provider_key: string;
+  provider_model: string;
+  created_at: string;
+}
+export interface Story {
+  id: string;
+  project_id: string;
+  episode_id: string | null;
+  title: string;
+  current_version: number;
+  created_at: string;
+  updated_at: string;
+  version: StoryVersion;
+}
+
+export interface Approval {
+  id: string;
+  project_id: string;
+  episode_id: string | null;
+  job_id: string | null;
+  asset_version_id: string | null;
+  story_version_id?: string | null;
+  character_version_id?: string | null;
+  location_version_id?: string | null;
+  costume_version_id?: string | null;
+  artifact_type: string;
+  artifact_version: string;
+  decision: "pending" | "approved" | "rejected" | "revision_requested" | "stale";
+  feedback: string | null;
+}
+
+export interface ProfileVersion<T> { id: string; version_number: number; profile: T; created_at: string }
+export interface CreativeAssetAssignment {
+  id: string; owner_type: string; owner_id: string; owner_version_id: string; asset_id: string; asset_version_id: string;
+  asset_type: string; original_filename: string; mime_type: string; current_asset_version: number; assigned_asset_version: number;
+  purpose: string; download_url: string;
+}
+export interface CharacterProfile {
+  role: string; description: string; appearance: string; clothing: string; personality: string; age_range: string;
+  voice_assignment: string; rig_information: string; continuity_notes: string;
+}
+export interface CostumeProfile { description: string; clothing: string; appearance: string; color_palette: string; continuity_notes: string }
+export interface CharacterCostume {
+  id: string; character_id: string; name: string; current_version: number; version: ProfileVersion<CostumeProfile>;
+  history: ProfileVersion<CostumeProfile>[]; assets: CreativeAssetAssignment[];
+}
+export interface CharacterRecord {
+  id: string; project_id: string; name: string; current_version: number; version: ProfileVersion<CharacterProfile>;
+  history: ProfileVersion<CharacterProfile>[]; costumes: CharacterCostume[]; assets: CreativeAssetAssignment[]; dependencies: CreativeDependency[]; created_at: string; updated_at: string;
+}
+export interface LocationProfile { description: string; environment_type: string; lighting: string; props: string[]; continuity_notes: string }
+export interface LocationRecord {
+  id: string; project_id: string; name: string; current_version: number; version: ProfileVersion<LocationProfile>;
+  history: ProfileVersion<LocationProfile>[]; assets: CreativeAssetAssignment[]; dependencies: CreativeDependency[]; created_at: string; updated_at: string;
+}
+export interface CreativeDependency {
+  id: string; project_id: string; source_type: string; source_id: string; target_type: string; target_id: string; relation: string; target_name: string; created_at: string;
+}
+
+export interface ProjectAsset {
+  id: string; project_id: string; asset_type: string; original_filename: string; mime_type: string;
+  size_bytes: number; sha256: string; current_version: number; is_approved: boolean;
+}
+export interface ProjectAssetVersion { id: string; asset_id: string; version_number: number; original_filename: string; mime_type: string; size_bytes: number; sha256: string; created_at: string }

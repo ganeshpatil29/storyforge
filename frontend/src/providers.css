@@ -1,0 +1,27 @@
+.provider-page{max-width:1320px}
+.provider-refresh{margin:0;white-space:nowrap}
+.provider-notice{display:grid;gap:5px;padding:14px 17px;margin:-6px 0 15px;border:1px solid #9c85e52b;background:#8d75db0b;border-radius:9px}
+.provider-notice strong{font-size:10px;color:#d0c3fb}
+.provider-notice span{font-size:9px;line-height:1.6;color:#9792a4}
+.provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.provider-card{padding:17px;min-width:0}
+.provider-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.provider-card-head .eyebrow{margin:0 0 5px}
+.provider-card-head h2{font-size:15px;margin:0;color:#e2dfeb}
+.provider-description{font-size:9px;color:#8e899b;margin:8px 0 12px}
+.provider-message{min-height:36px;padding:9px 10px;border:1px solid #ffffff0d;background:#14141c;border-radius:7px;color:#aaa6b7;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.provider-details{display:grid;gap:7px;margin:13px 0;padding:0}
+.provider-details>div{display:grid;grid-template-columns:100px 1fr;gap:8px}
+.provider-details dt{font-size:9px;color:#777486}
+.provider-details dd{margin:0;font-size:9px;color:#c2becc;overflow-wrap:anywhere}
+.status-unavailable{color:#efa0aa;background:#592b3538}
+.provider-settings{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:end;padding-top:12px;border-top:1px solid #ffffff10}
+.provider-settings>label:not(.provider-enabled){display:grid;gap:6px;font-size:9px;color:#9995a5}
+.provider-settings input:not([type=checkbox]){width:100%;min-width:0;border:1px solid #ffffff18;border-radius:7px;background:#14141c;padding:8px;color:#e2dfeb;font-size:9px}
+.provider-settings .provider-enabled{grid-column:1/-1;display:flex;align-items:center;gap:7px;color:#aaa6b7;font-size:9px}
+.provider-settings input[type=checkbox]{accent-color:#a58bed}
+.provider-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+.provider-actions .quiet-button{margin:0;padding:8px 11px}
+.provider-actions .primary-button{padding:8px 11px;font-size:9px}
+.provider-empty{min-height:180px;display:grid;place-items:center;color:#9995a5;font-size:10px}
+@media(max-width:760px){.provider-grid{grid-template-columns:1fr}.provider-refresh{align-self:stretch}.provider-settings{grid-template-columns:1fr 100px}}

@@ -1,0 +1,1 @@
+Alembic migration scripts for StoryForge AI backend. Run `alembic upgrade head` from the backend directory.
