@@ -7,7 +7,7 @@
 - Scene and shot edits/reorders create immutable storyboard snapshots; scene duration is calculated from shot durations when shots exist.
 - Added project-scoped location, character, and image-reference validation, exact-version storyboard approval, and stale-state detection when the screenplay advances.
 - Added the Storyboard workspace with approved screenplay selection, scene editing, shot editing/reordering, preview, version history, and human review controls.
-- Backend suite: 20 passed. Frontend suite: 4 passed. TypeScript production build passes. The existing configured database has not been migrated to Phase 11 by this implementation; apply Alembic migrations through `head` before running the app.
+- Backend suite: 20 passed. Frontend suite: 4 passed. TypeScript production build passes. Applied migration `0009_storyboard_scene_manager` to the configured database on 2026-12-02 after creating a pre-migration backup; SQLite integrity check passed and the foreign-key check is clear.
 
 Updated: 2026-12-02
 
@@ -63,7 +63,7 @@ Updated: 2026-12-02
 
 ## Validation state
 
-The latest source migration is `0009_storyboard_scene_manager`. Automated tests apply migrations to isolated databases; the user's configured `C:\StoryForgeData\storyforge.sqlite3` was not changed as part of Phase 11. Apply migrations through `head` before running the updated application. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still require their respective local providers; no models or checkpoints are installed by this phase.
+The latest source and configured database migration is `0009_storyboard_scene_manager`. A pre-migration SQLite backup is stored under `C:\StoryForgeData\backups`. The live database passed SQLite integrity and foreign-key checks. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still require their respective local providers; no models or checkpoints are installed by this phase.
 # Phase 8 — Local provider framework
 
 - Added a local provider registry for Ollama, ComfyUI, Piper, Blender, and FFmpeg with bounded live checks, capability reporting, version tracking, saved connection settings, and useful unavailable/error states.

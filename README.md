@@ -23,7 +23,8 @@ $python312 = "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe"
 & $python312 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r backend\requirements.txt
-.\.venv\Scripts\alembic.exe -c backend\alembic.ini upgrade head
+Push-Location backend
+try { ..\.venv\Scripts\alembic.exe -c alembic.ini upgrade head } finally { Pop-Location }
 ```
 
 If Python 3.12 is installed elsewhere, set `$python312` to that `python.exe` path. Confirm the created environment with `python --version` after activation.
