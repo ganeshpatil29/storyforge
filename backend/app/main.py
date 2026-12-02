@@ -19,7 +19,7 @@ from .db import SessionLocal, engine, get_session
 from .errors import integrity_error_handler
 from .jobs import ApprovalService, JobQueueService
 from .backup_restore import BackupRestoreService
-from .models import Approval, Asset, AssetVersion, CostumeVersion, Job, Project, Story
+from .models import Approval, Asset, AssetVersion, CostumeVersion, Job, Project, Story, VideoExport
 from .creative_schemas import (AssetAssignmentCreate, CharacterCreate, CharacterRead, CharacterUpdate, CharacterVersionRead,
     CreativeAssetAssignmentRead, CreativeDependencyCreate, CreativeDependencyRead, CostumeCreate, CostumeRead,
     CostumeUpdate, CostumeVersionRead, LocationCreate, LocationRead, LocationUpdate, LocationVersionRead)
@@ -43,6 +43,8 @@ from .animation_service import AnimationService
 from .timeline_schemas import (ClipOrderRequest, TimelineClipCreate, TimelineClipUpdate, TimelineCreate,
     TimelineRead, TimelineTrackCreate, TimelineTrackUpdate, TimelineUpdate, TrackOrderRequest)
 from .timeline_service import TimelineService
+from .export_schemas import VideoExportCreate, VideoExportRead
+from .export_service import VideoExportService
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -86,7 +88,7 @@ def system_status(session: Session = Depends(get_session)) -> ApiResponse[System
     session.execute(text("SELECT 1"))
     size = settings.database_path.stat().st_size if settings.database_path.exists() else None
     disk = shutil.disk_usage(settings.database_path.parent)
-    return ApiResponse(data=SystemStatus(status="ok", database="ok", database_path=str(settings.database_path), database_bytes=size, sqlite_version=sqlite3.sqlite_version, entities=["projects", "episodes", "settings", "providers", "jobs", "job_events", "approvals", "assets", "asset_versions", "stories", "story_versions", "characters", "character_versions", "character_costumes", "costume_versions", "locations", "location_versions", "creative_asset_assignments", "creative_dependencies"], storage_total_bytes=disk.total, storage_free_bytes=disk.free))
+    return ApiResponse(data=SystemStatus(status="ok", database="ok", database_path=str(settings.database_path), database_bytes=size, sqlite_version=sqlite3.sqlite_version, entities=["projects", "episodes", "settings", "providers", "jobs", "job_events", "approvals", "assets", "asset_versions", "stories", "story_versions", "characters", "character_versions", "character_costumes", "costume_versions", "locations", "location_versions", "creative_asset_assignments", "creative_dependencies", "timelines", "timeline_tracks", "timeline_clips", "video_exports"], storage_total_bytes=disk.total, storage_free_bytes=disk.free))
 
 
 @app.get("/api/v1/storage/status", response_model=ApiResponse[StorageStatus])
@@ -355,6 +357,11 @@ def _run_animation_render(job_id: str) -> None:
         AnimationService(session).run_render(job_id)
 
 
+def _run_video_export(job_id: str) -> None:
+    with SessionLocal() as session:
+        VideoExportService(session).run(job_id)
+
+
 @app.get("/api/v1/projects/{project_id}/animation/scenes", response_model=ApiResponse[list[AnimationSceneRead]])
 def list_animation_scenes(project_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[AnimationSceneRead]]:
     return ApiResponse(data=AnimationService(session).list_scenes(project_id))
@@ -395,6 +402,35 @@ def render_animation_scene(scene_id: str, background_tasks: BackgroundTasks, dat
     job = AnimationService(session).queue_render(scene_id, data.timeout_seconds)
     background_tasks.add_task(_run_animation_render, job.id)
     return ApiResponse(data=JobRead.model_validate(job))
+
+
+@app.post("/api/v1/timelines/{timeline_id}/exports", response_model=ApiResponse[VideoExportRead], status_code=202)
+def create_video_export(timeline_id: str, background_tasks: BackgroundTasks, data: VideoExportCreate, session: Session = Depends(get_session)) -> ApiResponse[VideoExportRead]:
+    row = VideoExportService(session).queue_export(timeline_id, data)
+    background_tasks.add_task(_run_video_export, row.job_id)
+    return ApiResponse(data=VideoExportRead.model_validate(VideoExportService(session).get(row.id)))
+
+
+@app.get("/api/v1/timelines/{timeline_id}/exports", response_model=ApiResponse[list[VideoExportRead]])
+def list_video_exports(timeline_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[VideoExportRead]]:
+    return ApiResponse(data=[VideoExportRead.model_validate(item) for item in VideoExportService(session).list(timeline_id)])
+
+
+@app.get("/api/v1/video-exports/{export_id}", response_model=ApiResponse[VideoExportRead])
+def get_video_export(export_id: str, session: Session = Depends(get_session)) -> ApiResponse[VideoExportRead]:
+    return ApiResponse(data=VideoExportRead.model_validate(VideoExportService(session).get(export_id)))
+
+
+@app.post("/api/v1/video-exports/{export_id}/cancel", response_model=ApiResponse[VideoExportRead])
+def cancel_video_export(export_id: str, session: Session = Depends(get_session)) -> ApiResponse[VideoExportRead]:
+    return ApiResponse(data=VideoExportRead.model_validate(VideoExportService(session).cancel(export_id)))
+
+
+@app.post("/api/v1/video-exports/{export_id}/retry", response_model=ApiResponse[VideoExportRead], status_code=202)
+def retry_video_export(export_id: str, background_tasks: BackgroundTasks, session: Session = Depends(get_session)) -> ApiResponse[VideoExportRead]:
+    result = VideoExportService(session).retry(export_id)
+    background_tasks.add_task(_run_video_export, result["job_id"])
+    return ApiResponse(data=VideoExportRead.model_validate(result))
 
 
 @app.get("/api/v1/projects/{project_id}/timelines", response_model=ApiResponse[list[TimelineRead]])

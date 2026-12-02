@@ -71,3 +71,6 @@ For versioned animation scenes, supported basic actions, Blender render jobs, an
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE.md](docs/DATABASE.md), and [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md). There are no paid dependencies in this foundation. Local generation features require their respective installed providers.
 
 For timeline editing, persistent clip/track data, local streaming preview, API routes, and current export limitations, see [docs/VIDEO_EDITOR.md](docs/VIDEO_EDITOR.md).
+
+
+For final MP4 rendering, H.264/AAC options, synchronized dialogue/audio, SRT generation, job progress/cancellation/retry, and FFprobe validation, see [docs/VIDEO_EXPORTS.md](docs/VIDEO_EXPORTS.md).

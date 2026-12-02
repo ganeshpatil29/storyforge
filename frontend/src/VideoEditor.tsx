@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ApiEnvelope, AudioTake, Project, ProjectAsset, ProjectAssetVersion, TimelineClip, TimelineProject, TimelineTrack, TimelineTrackType } from "../../shared/contracts/api";
+import VideoExportPanel from "./VideoExportPanel";
+import "./video-export.css";
 import "./video-editor.css";
 
 const API = import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000";
@@ -200,6 +202,7 @@ export default function VideoEditor({ projects, selectedProject }: { projects: P
         {allClips.filter(({ track }) => ["dialogue", "narration", "music", "sound_effects"].includes(track.track_type)).map(({ clip }) => <audio key={clip.id} ref={(node) => { audioRefs.current[clip.id] = node; }} src={clip.media_status === "available" ? `${API}${clip.media_url}` : undefined} preload="none" />)}
       </section>
       <section className="panel video-save-panel"><label>Timeline name<input value={timelineName} onChange={(event) => setTimelineName(event.target.value)} maxLength={200} /></label><button className="quiet-button" disabled={busy || !timelineName.trim()} onClick={() => void commit(api<TimelineProject>(`/api/v1/timelines/${timeline.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: timelineName, expected_revision: timeline.revision }) }), "Timeline project saved.")}>Save timeline project</button><span>All clip and track edits are already persisted. Saving here records the project name.</span></section>
+      <VideoExportPanel timeline={timeline} busy={busy} setBusy={setBusy} />
       <section className="panel video-track-tools"><div><strong>Add track</strong><span>Create another video, dialogue, narration, music, sound effects, or subtitle lane.</span></div><select aria-label="New track type" value={newTrackType} onChange={(event) => setNewTrackType(event.target.value as TimelineTrackType)}><option value="video">Video</option><option value="dialogue">Dialogue</option><option value="narration">Narration</option><option value="music">Music</option><option value="sound_effects">Sound effects</option><option value="subtitles">Subtitles</option></select><input aria-label="New track name" value={newTrackName} onChange={(event) => setNewTrackName(event.target.value)} placeholder="Track name" maxLength={120} /><button className="quiet-button" disabled={busy} onClick={() => void addTrack()}>Add track</button></section>
       <section className="panel video-timeline-panel"><div className="video-timeline-title"><div><h2>{timeline.name}</h2><p>Source trim and placement use integer milliseconds. Clip duration is measured or read from the selected asset.</p></div><span>{msLabel(timeline.duration_ms)}</span></div>
         <div className="video-scroll"><div className="video-ruler" style={{ width: rulerWidth }}>{rulerMarks.map((mark) => <span key={mark} style={{ left: mark * pxPerSecond }}>{timestamp(mark * 1000)}</span>)}</div>

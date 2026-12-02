@@ -1,5 +1,17 @@
 # Development status
 
+## Phase 16 — Rendering and export
+
+- Added durable export history linked to the exact project, timeline revision, job, and final asset versions through migration `0013_video_rendering_exports`.
+- Added a safe local FFmpeg pipeline that renders each video scene clip to its own normalized MP4, validates each intermediate with FFprobe, then composites scene clips at timeline offsets and mixes positioned dialogue, narration, music, and sound effects.
+- Added configurable MP4/H.264 resolution, 24/30 fps, bitrate, and quality controls; AAC stereo mix; UTF-8 SRT generation from explicit subtitle cues or available generated Hindi voice timings; and downloadable export metadata.
+- Added persisted job progress, user cancellation, safe manual retry into unique work folders, source SHA-256 checks, disk estimates, and failure details. Final asset registration occurs only after FFprobe validates container, codecs, resolution, FPS, and duration. Final video and subtitle versions await explicit human review.
+- Added Video Editor export controls/history and documented the workflow. Blender `.blend` files and still images must first be rendered/imported as video clips; source-video embedded audio is not mixed; subtitles are a sidecar and are not burned into the picture.
+- Backend suite: 35 passed, including a real short FFmpeg export and a decoded audio-offset check. Frontend suite: 5 passed. TypeScript/Vite production build passed.
+- Applied migration `0013_video_rendering_exports` after verifying backup `C:\StoryForgeData\backups\storyforge-pre-phase16-20261202.sqlite3`; post-migration SQLite integrity and foreign-key checks passed.
+
+Updated: 2026-12-02
+
 ## Phase 15 — Video editor and timeline
 
 - Added persistent timelines, six initial track types, custom/reorderable tracks, clip creation/removal/move/reorder, trim/start/duration/volume controls, and revision-checked edits.
@@ -99,7 +111,7 @@ Updated: 2026-12-02
 
 ## Validation state
 
-The latest source migration is `0012_video_editor_timeline`. It persists versioned animation scenes with exact character and location asset-version references. Blender render output is job-tracked and awaits human approval for the `.blend` and both previews. The available development machine has not demonstrated a real Blender render; automated animation tests use a mocked Blender subprocess. The configured database has been backed up and migrated through `0012_video_editor_timeline`; the pre-Phase 15 SQLite backup is `C:\StoryForgeData\backups\storyforge-pre-phase15-20261202.sqlite3`. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still depend on their respective local providers; no models or checkpoints are installed.
+The latest source migration is `0013_video_rendering_exports`. It persists versioned animation scenes with exact character and location asset-version references. Blender render output is job-tracked and awaits human approval for the `.blend` and both previews. The available development machine has not demonstrated a real Blender render; automated animation tests use a mocked Blender subprocess. The configured database has been backed up and migrated through `0013_video_rendering_exports`; the pre-Phase 16 SQLite backup is `C:\StoryForgeData\backups\storyforge-pre-phase16-20261202.sqlite3`. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still depend on their respective local providers; no models or checkpoints are installed.
 
 Phase 14 adds the initial Blender animation workflow: character transforms, basic idle/walk/run/gesture motion, camera motion, conditional shape-key expressions, lighting, render previews, scene save/reopen validation, and recoverable job errors. Advanced animation and lip-sync are not implemented. See [ANIMATION_ENGINE.md](ANIMATION_ENGINE.md).
 # Phase 8 — Local provider framework

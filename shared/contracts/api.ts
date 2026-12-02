@@ -229,3 +229,14 @@ export interface TimelineProject {
   id: string; project_id: string; episode_id: string | null; name: string; revision: number;
   duration_ms: number; created_at: string; updated_at: string; tracks: TimelineTrack[];
 }
+
+
+export interface VideoExport {
+  id: string; project_id: string; timeline_id: string; job_id: string; timeline_revision: number;
+  settings: { width: number; height: number; fps: 24 | 30; video_bitrate_kbps: number; quality_crf: number; container: "mp4"; video_codec: "h264"; audio_codec: "aac"; audio_channels: 2; subtitle_format: "srt" };
+  status: "queued" | "running" | "completed" | "failed" | "cancelled" | "interrupted";
+  progress: number; output_asset_id: string | null; output_asset_version_id: string | null;
+  subtitle_asset_id: string | null; subtitle_asset_version_id: string | null;
+  metadata_asset_id: string | null; metadata_asset_version_id: string | null;
+  metadata: Record<string, unknown> | null; error_message: string | null; created_at: string; updated_at: string;
+}
