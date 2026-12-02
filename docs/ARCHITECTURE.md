@@ -47,6 +47,10 @@ Stories belong to a project and may also link to an episode. Every generation, m
 
 Characters and locations belong to projects. Character profiles and location profiles are immutable version snapshots; costumes have independent version histories. Asset assignments point to a precise asset version and profile version, so reference galleries remain accurate over time. UI labels use the stored asset type and purpose; an image reference is never shown as a completed 3D model. Dependencies are project-scoped and checked to prevent self-links and cycles. Approvals reference exact character, location, or costume profile versions and require an explicit human decision.
 
+## Storyboard and scene manager
+
+Each episode can have one storyboard with ordered production scenes and ordered shots. A storyboard generation request must name a screenplay version that belongs to that episode and has an explicit approved decision. Generated scene rows retain the screenplay dialogue and narration, match known project characters and locations where possible, and record that exact screenplay version as their source. Every edit, reorder, shot change, and regeneration writes an immutable storyboard version snapshot. Scene duration is the sum of its shot durations when shots exist; otherwise it uses the planned scene duration. A storyboard is marked stale when its source story has a later version; pending and approved storyboard reviews are then marked stale, and stale boards cannot be submitted for approval. Storyboard approvals reference the exact storyboard version.
+
 ## Development modes
 
 - Browser: run API and `npm run dev` independently.

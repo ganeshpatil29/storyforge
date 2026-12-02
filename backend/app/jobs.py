@@ -14,7 +14,7 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from .models import (Approval, Asset, AssetVersion, Character, CharacterVersion, CharacterCostume, CostumeVersion,
-    Episode, Job, JobEvent, Location, LocationVersion, Project, Story, StoryVersion, now_utc)
+    Episode, Job, JobEvent, Location, LocationVersion, Project, Story, StoryVersion, Storyboard, StoryboardVersion, now_utc)
 from .schemas import ApprovalCreate, ApprovalDecisionRequest, JobCreate, JobOutputPayload
 
 
@@ -378,7 +378,7 @@ class ApprovalService:
 
     def create(self, data: ApprovalCreate) -> Approval:
         with self.session.begin():
-            selected = [(key, getattr(data, key)) for key in ("asset_version_id", "story_version_id", "character_version_id", "location_version_id", "costume_version_id") if getattr(data, key)]
+            selected = [(key, getattr(data, key)) for key in ("asset_version_id", "story_version_id", "character_version_id", "location_version_id", "costume_version_id", "storyboard_version_id") if getattr(data, key)]
             field, version_id = selected[0]
             if field == "asset_version_id":
                 version = self.session.get(AssetVersion, version_id)
@@ -392,12 +392,16 @@ class ApprovalService:
                     "character_version_id": (CharacterVersion, Character, "character_id", "character"),
                     "location_version_id": (LocationVersion, Location, "location_id", "location"),
                     "costume_version_id": (CostumeVersion, CharacterCostume, "costume_id", "costume"),
+                    "storyboard_version_id": (StoryboardVersion, Storyboard, "storyboard_id", "storyboard"),
                 }[field]
                 version = self.session.get(version_model, version_id)
                 parent = self.session.get(parent_model, getattr(version, foreign_key)) if version else None
                 if field == "costume_version_id" and parent:
                     character = self.session.get(Character, parent.character_id)
                     project_id = character.project_id if character else None
+                elif field == "storyboard_version_id" and parent:
+                    episode = self.session.get(Episode, parent.episode_id)
+                    project_id = episode.project_id if episode else None
                 else:
                     project_id = parent.project_id if parent else None
                 current = bool(parent and parent.current_version == version.version_number)
@@ -421,6 +425,7 @@ class ApprovalService:
                 character_version_id=data.character_version_id,
                 location_version_id=data.location_version_id,
                 costume_version_id=data.costume_version_id,
+                storyboard_version_id=data.storyboard_version_id,
                 artifact_type=data.artifact_type,
                 artifact_version=artifact_version,
                 decision="pending",
@@ -449,7 +454,7 @@ class ApprovalService:
             approval = self.get(approval_id)
             if approval.decision != "pending":
                 raise HTTPException(status_code=409, detail="Only pending approvals can receive a decision.")
-            links = (("asset_version_id", AssetVersion, Asset, "asset_id"), ("story_version_id", StoryVersion, Story, "story_id"), ("character_version_id", CharacterVersion, Character, "character_id"), ("location_version_id", LocationVersion, Location, "location_id"), ("costume_version_id", CostumeVersion, CharacterCostume, "costume_id"))
+            links = (("asset_version_id", AssetVersion, Asset, "asset_id"), ("story_version_id", StoryVersion, Story, "story_id"), ("character_version_id", CharacterVersion, Character, "character_id"), ("location_version_id", LocationVersion, Location, "location_id"), ("costume_version_id", CostumeVersion, CharacterCostume, "costume_id"), ("storyboard_version_id", StoryboardVersion, Storyboard, "storyboard_id"))
             link = next((item for item in links if getattr(approval, item[0])), None)
             version_is_current = False
             version = asset = None
@@ -459,6 +464,10 @@ class ApprovalService:
                 asset = self.session.get(Asset, version.asset_id) if key == "asset_version_id" and version else None
                 parent = asset if asset else self.session.get(parent_model, getattr(version, foreign_key)) if version else None
                 version_is_current = bool(version and parent and parent.current_version == version.version_number)
+                if key == "storyboard_version_id" and version and version.source_story_version_id:
+                    source = self.session.get(StoryVersion, version.source_story_version_id)
+                    story = self.session.get(Story, source.story_id) if source else None
+                    version_is_current = version_is_current and bool(source and story and story.current_version == source.version_number)
             if not version_is_current:
                 approval.decision = "stale"
                 approval.updated_at = now_utc()

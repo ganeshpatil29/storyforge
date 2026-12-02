@@ -37,8 +37,8 @@ describe("dashboard", () => {
     render(<App />);
     expect((await screen.findAllByText("Couldn’t load this information")).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Storyboard" }));
-    expect(screen.getByRole("heading", { name: "Storyboard" })).toBeInTheDocument();
-    expect(screen.getByText(/no sample content is shown as if it were real/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Scene manager" })).toBeInTheDocument();
+    expect(screen.getByText(/choose a project to start planning its storyboard/i)).toBeInTheDocument();
   });
 
   it("opens and cancels the project confirmation dialog", async () => {

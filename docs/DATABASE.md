@@ -64,6 +64,11 @@ Use `alembic revision --autogenerate -m "describe schema change"` to propose lat
 - `POST /api/v1/stories/{id}/sections/{section}/regenerate`: regenerate only one section using the selected installed Ollama model.
 - `POST /api/v1/stories/{id}/versions/{version_id}/approval` and `POST /api/v1/approvals/{id}/decision`: request and decide human review for an exact story version.
 - `GET /api/v1/stories/{id}/versions/{version_id}/export?format=markdown|html`: explicitly download an approved version as Markdown or HTML.
+- `GET /api/v1/episodes/{id}/storyboard` and `POST /api/v1/episodes/{id}/storyboard/generate`: view an episode storyboard and create its scene breakdown from an explicitly approved screenplay version.
+- `POST /api/v1/episodes/{id}/scenes`, `PATCH|DELETE /api/v1/scenes/{id}`, and `POST /api/v1/episodes/{id}/scenes/reorder`: manage and reorder scene plans.
+- `POST /api/v1/scenes/{id}/shots`, `PATCH|DELETE /api/v1/shots/{id}`, and `POST /api/v1/scenes/{id}/shots/reorder`: manage shots, their scene relationship, durations, character positions, and exact asset-version references.
+- `GET /api/v1/storyboards/{id}/versions` and `/versions/{version_id}`: inspect immutable storyboard snapshots.
+- `POST /api/v1/storyboards/{id}/versions/{version_id}/approval`: request human review for the exact current, non-stale storyboard version; decide through the standard approval endpoint.
 - `GET|POST /api/v1/projects/{id}/characters`, `GET|PATCH /api/v1/characters/{id}`, and `GET /api/v1/characters/{id}/versions`: manage character profiles and immutable versions.
 - `GET|POST /api/v1/characters/{id}/costumes`, `PATCH /api/v1/costumes/{id}`, and `GET /api/v1/costumes/{id}/versions`: create and version costume records.
 - `GET|POST /api/v1/projects/{id}/locations`, `GET|PATCH /api/v1/locations/{id}`, and `GET /api/v1/locations/{id}/versions`: manage reusable project locations and their histories.

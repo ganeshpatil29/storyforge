@@ -32,6 +32,8 @@ from .settings import settings
 from .story_export import story_html, story_markdown
 from .story_schemas import StoryDetailRead, StoryEditRequest, StoryGenerateRequest, StoryRead, StoryRegenerateRequest, StoryVersionRead
 from .story_service import StoryService
+from .storyboard_service import StoryboardService
+from .storyboard_schemas import GenerateStoryboardRequest, ReorderRequest, SceneCreate, SceneRead, SceneUpdate, ShotCreate, ShotRead, ShotUpdate, StoryboardRead, StoryboardVersionRead
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -48,7 +50,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:1420", "http://localhost:1420", "http://tauri.localhost"],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 app.add_exception_handler(IntegrityError, integrity_error_handler)  # type: ignore[arg-type]
@@ -391,6 +393,78 @@ def export_story_version(story_id: str, version_id: str, format: str = Query(def
         body = story_markdown(story.title, version.content, version.version_number)
         extension, media_type = "md", "text/markdown"
     return Response(content=body, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="storyforge-story-v{version.version_number}.{extension}"'})
+
+
+@app.get("/api/v1/episodes/{episode_id}/storyboard", response_model=ApiResponse[StoryboardRead])
+def get_episode_storyboard(episode_id: str, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).get(episode_id))
+
+
+@app.post("/api/v1/episodes/{episode_id}/storyboard/generate", response_model=ApiResponse[StoryboardRead])
+def generate_episode_storyboard(episode_id: str, data: GenerateStoryboardRequest, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).generate(episode_id, data))
+
+
+@app.get("/api/v1/storyboards/{storyboard_id}/versions", response_model=ApiResponse[list[StoryboardVersionRead]])
+def list_storyboard_versions(storyboard_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[StoryboardVersionRead]]:
+    return ApiResponse(data=StoryboardService(session).versions(storyboard_id))
+
+
+@app.get("/api/v1/storyboards/{storyboard_id}/versions/{version_id}", response_model=ApiResponse[StoryboardVersionRead])
+def get_storyboard_version(storyboard_id: str, version_id: str, session: Session = Depends(get_session)) -> ApiResponse[StoryboardVersionRead]:
+    return ApiResponse(data=StoryboardService(session).version(storyboard_id, version_id))
+
+
+@app.post("/api/v1/episodes/{episode_id}/scenes", response_model=ApiResponse[StoryboardRead], status_code=201)
+def create_storyboard_scene(episode_id: str, data: SceneCreate, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).create_scene(episode_id, data))
+
+
+@app.post("/api/v1/episodes/{episode_id}/scenes/reorder", response_model=ApiResponse[StoryboardRead])
+def reorder_storyboard_scenes(episode_id: str, data: ReorderRequest, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).reorder_scenes(episode_id, data.ordered_ids))
+
+
+@app.patch("/api/v1/scenes/{scene_id}", response_model=ApiResponse[StoryboardRead])
+def update_storyboard_scene(scene_id: str, data: SceneUpdate, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).update_scene(scene_id, data))
+
+
+@app.delete("/api/v1/scenes/{scene_id}", response_model=ApiResponse[StoryboardRead])
+def delete_storyboard_scene(scene_id: str, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).delete_scene(scene_id))
+
+
+@app.post("/api/v1/scenes/{scene_id}/shots", response_model=ApiResponse[StoryboardRead], status_code=201)
+def create_storyboard_shot(scene_id: str, data: ShotCreate, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).create_shot(scene_id, data))
+
+
+@app.post("/api/v1/scenes/{scene_id}/shots/reorder", response_model=ApiResponse[StoryboardRead])
+def reorder_storyboard_shots(scene_id: str, data: ReorderRequest, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).reorder_shots(scene_id, data.ordered_ids))
+
+
+@app.patch("/api/v1/shots/{shot_id}", response_model=ApiResponse[StoryboardRead])
+def update_storyboard_shot(shot_id: str, data: ShotUpdate, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).update_shot(shot_id, data))
+
+
+@app.delete("/api/v1/shots/{shot_id}", response_model=ApiResponse[StoryboardRead])
+def delete_storyboard_shot(shot_id: str, session: Session = Depends(get_session)) -> ApiResponse[StoryboardRead]:
+    return ApiResponse(data=StoryboardService(session).delete_shot(shot_id))
+
+
+@app.post("/api/v1/storyboards/{storyboard_id}/versions/{version_id}/approval", response_model=ApiResponse[ApprovalRead], status_code=201)
+def request_storyboard_approval(storyboard_id: str, version_id: str, session: Session = Depends(get_session)) -> ApiResponse[ApprovalRead]:
+    service = StoryboardService(session)
+    board = service._board(storyboard_id)
+    version = service.version(storyboard_id, version_id)
+    if service._source_info(board)[1]:
+        raise HTTPException(status_code=409, detail="This storyboard is stale against its source screenplay and must be regenerated before approval.")
+    session.commit()
+    approval = ApprovalService(session).create(ApprovalCreate(storyboard_version_id=version.id, artifact_type="storyboard", episode_id=board.episode_id))
+    return ApiResponse(data=ApprovalRead.model_validate(approval))
 
 
 @app.get("/api/v1/projects/{project_id}/characters", response_model=ApiResponse[list[CharacterRead]])

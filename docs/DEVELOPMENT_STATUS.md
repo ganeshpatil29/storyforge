@@ -1,5 +1,16 @@
 # Development status
 
+## Phase 11 — Storyboard and scene manager
+
+- Added episode storyboard records with ordered scenes, character/location links, dialogue, narration, sound notes, and ordered shots.
+- Scene breakdown requires an explicitly approved screenplay version belonging to the same episode; exact source version is recorded.
+- Scene and shot edits/reorders create immutable storyboard snapshots; scene duration is calculated from shot durations when shots exist.
+- Added project-scoped location, character, and image-reference validation, exact-version storyboard approval, and stale-state detection when the screenplay advances.
+- Added the Storyboard workspace with approved screenplay selection, scene editing, shot editing/reordering, preview, version history, and human review controls.
+- Backend suite: 20 passed. Frontend suite: 4 passed. TypeScript production build passes. The existing configured database has not been migrated to Phase 11 by this implementation; apply Alembic migrations through `head` before running the app.
+
+Updated: 2026-12-02
+
 ## Phase 10 — Character and location studio
 
 - Added project-bound character profiles, immutable profile versions, and independently versioned costume records.
@@ -20,7 +31,7 @@
 - Added the Story Studio UI with Hindi-capable text editing, model availability state, error handling, version selection, review actions, and export controls.
 - Applied Alembic migrations through `0007_story_approval_delete_rule` to the configured StoryForge database.
 
-Updated: 2026-12-01
+Updated: 2026-12-02
 
 ## Foundation and backend database
 
@@ -52,7 +63,7 @@ Updated: 2026-12-01
 
 ## Validation state
 
-Phases 2–7 provide the application foundation, project/episode manager, local asset storage, recoverable job queue, and human approval workflow. The live `C:\StoryForgeData\storyforge.sqlite3` database is migrated to `0005_recoverable_jobs_approvals`; integrity check is `ok`, foreign-key check is clear, and current project/asset/job/approval counts are all zero. Full pre-upgrade backup: `C:\StoryForgeData\backups\storyforge-20261201T103958Z-5f081ae7.zip`. Backend: 18 tests pass; frontend: 4 tests pass; production build succeeds. The hardware script still needs a native PowerShell run to collect exact PC hardware. AI provider integrations and the production pipeline remain future work.
+The latest source migration is `0009_storyboard_scene_manager`. Automated tests apply migrations to isolated databases; the user's configured `C:\StoryForgeData\storyforge.sqlite3` was not changed as part of Phase 11. Apply migrations through `head` before running the updated application. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still require their respective local providers; no models or checkpoints are installed by this phase.
 # Phase 8 — Local provider framework
 
 - Added a local provider registry for Ollama, ComfyUI, Piper, Blender, and FFmpeg with bounded live checks, capability reporting, version tracking, saved connection settings, and useful unavailable/error states.

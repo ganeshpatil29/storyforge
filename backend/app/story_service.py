@@ -7,7 +7,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .models import Approval, Episode, Project, Provider, Story, StoryVersion
+from .models import Approval, Episode, Project, Provider, Story, StoryboardVersion, StoryVersion
 from .providers import OllamaAdapter, provider_registry
 from .story_prompts import section_prompt, story_prompt
 from .story_schemas import StoryContent, StoryEditRequest, StoryGenerateRequest
@@ -61,6 +61,10 @@ class StoryService:
             approved_version = self.session.get(StoryVersion, approval.story_version_id)
             if approved_version and approved_version.story_id == story.id:
                 approval.decision = "stale"
+        screenplay_versions = select(StoryVersion.id).where(StoryVersion.story_id == story.id)
+        storyboard_approvals = select(Approval).join(StoryboardVersion, Approval.storyboard_version_id == StoryboardVersion.id).where(StoryboardVersion.source_story_version_id.in_(screenplay_versions), Approval.decision.in_(("pending", "approved")))
+        for approval in self.session.scalars(storyboard_approvals):
+            approval.decision = "stale"
         self.session.flush()
         return version
 

@@ -311,13 +311,14 @@ class ApprovalCreate(BaseModel):
     character_version_id: str | None = Field(default=None, min_length=36, max_length=36)
     location_version_id: str | None = Field(default=None, min_length=36, max_length=36)
     costume_version_id: str | None = Field(default=None, min_length=36, max_length=36)
+    storyboard_version_id: str | None = Field(default=None, min_length=36, max_length=36)
     artifact_type: str = Field(min_length=1, max_length=60)
     episode_id: str | None = None
     job_id: str | None = None
 
     @model_validator(mode="after")
     def exactly_one_version(self):
-        values = (self.asset_version_id, self.story_version_id, self.character_version_id, self.location_version_id, self.costume_version_id)
+        values = (self.asset_version_id, self.story_version_id, self.character_version_id, self.location_version_id, self.costume_version_id, self.storyboard_version_id)
         if sum(value is not None for value in values) != 1:
             raise ValueError("Provide exactly one asset_version_id or story_version_id.")
         return self
@@ -339,6 +340,7 @@ class ApprovalRead(BaseModel):
     character_version_id: str | None = None
     location_version_id: str | None = None
     costume_version_id: str | None = None
+    storyboard_version_id: str | None = None
     artifact_type: str
     artifact_version: str
     decision: str

@@ -114,10 +114,30 @@ export interface Approval {
   character_version_id?: string | null;
   location_version_id?: string | null;
   costume_version_id?: string | null;
+  storyboard_version_id?: string | null;
   artifact_type: string;
   artifact_version: string;
   decision: "pending" | "approved" | "rejected" | "revision_requested" | "stale";
   feedback: string | null;
+}
+
+export interface StoryboardShot {
+  id: string; shot_order: number; camera_angle: string; camera_movement: string; shot_size: string;
+  character_positions: Array<Record<string, unknown>>; action: string; expression: string; duration_seconds: number;
+  storyboard_asset_version_id: string | null;
+}
+export interface StoryboardScene {
+  id: string; scene_order: number; title: string; location_id: string | null; location_name: string; time_of_day: string;
+  description: string; character_ids: string[]; duration_seconds: number; dialogue: Array<Record<string, unknown>>;
+  narration: unknown[]; sound_requirements: string[]; shots: StoryboardShot[];
+}
+export interface Storyboard {
+  id: string; episode_id: string; project_id: string; current_version: number; source_story_version_id: string | null;
+  source_story_version_number: number | null; stale: boolean; scenes: StoryboardScene[]; updated_at: string;
+}
+export interface StoryboardVersion {
+  id: string; storyboard_id: string; version_number: number; source_story_version_id: string | null;
+  snapshot: Storyboard; created_at: string;
 }
 
 export interface ProfileVersion<T> { id: string; version_number: number; profile: T; created_at: string }

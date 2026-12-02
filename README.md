@@ -1,6 +1,6 @@
 # StoryForge AI
 
-StoryForge AI is a local-first Windows desktop foundation for an automated Hindi storytelling production workflow. The user-facing role is monitoring, review, feedback, and approval. This repository provides a React/Vite interface, FastAPI and SQLite backend, Tauri 2 desktop shell, and project and episode management. AI providers and the automated production pipeline remain future work.
+StoryForge AI is a local-first Windows desktop foundation for an automated Hindi storytelling production workflow. The user-facing role is monitoring, review, feedback, and approval. This repository provides a React/Vite interface, FastAPI and SQLite backend, Tauri 2 desktop shell, project and episode management, local-provider readiness checks, structured story development, character and location studios, and versioned scene and shot planning. Provider-backed generation and later production workspaces remain dependent on local tools and future implementation.
 
 ## Requirements
 

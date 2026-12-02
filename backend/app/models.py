@@ -221,10 +221,75 @@ class Approval(TimestampMixin, Base):
     character_version_id: Mapped[str | None] = mapped_column(ForeignKey("character_versions.id", ondelete="SET NULL"), index=True)
     location_version_id: Mapped[str | None] = mapped_column(ForeignKey("location_versions.id", ondelete="SET NULL"), index=True)
     costume_version_id: Mapped[str | None] = mapped_column(ForeignKey("costume_versions.id", ondelete="SET NULL"), index=True)
+    storyboard_version_id: Mapped[str | None] = mapped_column(ForeignKey("storyboard_versions.id", ondelete="SET NULL"), index=True)
     artifact_type: Mapped[str] = mapped_column(String(60), nullable=False)
     artifact_version: Mapped[str] = mapped_column(String(80), nullable=False)
     decision: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     feedback: Mapped[str | None] = mapped_column(Text)
+
+
+class Storyboard(TimestampMixin, Base):
+    __tablename__ = "storyboards"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    episode_id: Mapped[str] = mapped_column(ForeignKey("episodes.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    current_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    source_story_version_id: Mapped[str | None] = mapped_column(ForeignKey("story_versions.id", ondelete="SET NULL"), index=True)
+    scenes: Mapped[list["ProductionScene"]] = relationship(back_populates="storyboard", cascade="all, delete-orphan", order_by="ProductionScene.scene_order")
+
+
+class StoryboardVersion(Base):
+    __tablename__ = "storyboard_versions"
+    __table_args__ = (UniqueConstraint("storyboard_id", "version_number", name="uq_storyboard_version_number"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    storyboard_id: Mapped[str] = mapped_column(ForeignKey("storyboards.id", ondelete="CASCADE"), nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_story_version_id: Mapped[str | None] = mapped_column(ForeignKey("story_versions.id", ondelete="SET NULL"), index=True)
+    snapshot: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)
+
+
+class ProductionScene(TimestampMixin, Base):
+    __tablename__ = "production_scenes"
+    __table_args__ = (UniqueConstraint("storyboard_id", "scene_order", name="uq_scene_storyboard_order"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    storyboard_id: Mapped[str] = mapped_column(ForeignKey("storyboards.id", ondelete="CASCADE"), nullable=False, index=True)
+    scene_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    location_id: Mapped[str | None] = mapped_column(ForeignKey("locations.id", ondelete="SET NULL"), index=True)
+    location_name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    time_of_day: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    duration_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    dialogue: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    narration: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    sound_requirements: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    storyboard: Mapped[Storyboard] = relationship(back_populates="scenes")
+    shots: Mapped[list["StoryboardShot"]] = relationship(back_populates="scene", cascade="all, delete-orphan", order_by="StoryboardShot.shot_order")
+    characters: Mapped[list["Character"]] = relationship(secondary="scene_characters")
+
+
+class SceneCharacter(Base):
+    __tablename__ = "scene_characters"
+    __table_args__ = (UniqueConstraint("scene_id", "character_id", name="uq_scene_character"),)
+    scene_id: Mapped[str] = mapped_column(ForeignKey("production_scenes.id", ondelete="CASCADE"), primary_key=True)
+    character_id: Mapped[str] = mapped_column(ForeignKey("characters.id", ondelete="RESTRICT"), primary_key=True)
+
+
+class StoryboardShot(TimestampMixin, Base):
+    __tablename__ = "storyboard_shots"
+    __table_args__ = (UniqueConstraint("scene_id", "shot_order", name="uq_shot_scene_order"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    scene_id: Mapped[str] = mapped_column(ForeignKey("production_scenes.id", ondelete="CASCADE"), nullable=False, index=True)
+    shot_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    camera_angle: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    camera_movement: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    shot_size: Mapped[str] = mapped_column(String(80), default="", nullable=False)
+    character_positions: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    action: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    expression: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    duration_seconds: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    storyboard_asset_version_id: Mapped[str | None] = mapped_column(ForeignKey("asset_versions.id", ondelete="SET NULL"), index=True)
+    scene: Mapped[ProductionScene] = relationship(back_populates="shots")
 
 
 class Asset(TimestampMixin, Base):
