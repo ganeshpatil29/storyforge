@@ -1,5 +1,18 @@
 # Development status
 
+## Phase 13 — Hindi voice and audio studio
+
+- Added migration `0010_hindi_voice_audio` for project-scoped local Hindi voice profiles and versioned audio-take records linked to exact audio/subtitle asset versions.
+- Added local Piper CLI discovery/configuration and Hindi voice-profile validation (`.onnx`, matching JSON `hi_IN` config, optional model card). Models are never downloaded; users must review/confirm the voice license before synthesis.
+- Added character voice assignment through immutable character profile versions.
+- Added local pronunciation/narration/dialogue synthesis jobs, WAV integrity checks and duration measurement, audio version regeneration, estimated sentence timings, optional SRT asset creation, exact-version approvals, and provider errors.
+- Added Voice Studio with local model registration, voice/character assignment, test focus categories (pronunciation, voice differentiation, timing, audio quality), audio playback/history, and WAV/SRT download controls.
+- Added `docs/VOICE_AND_AUDIO.md` with primary-source license/model evaluation. Piper Pratham is noted as CC BY-NC-SA 4.0 at the model-card dataset level; every individual voice still needs review.
+- Backend suite: 28 passed. Frontend suite: 4 passed. TypeScript production build and Python compilation pass. The configured SQLite database was backed up to `C:\StoryForgeData\backups\storyforge-pre-phase13-20261202.sqlite3`, migrated to `0010_hindi_voice_audio`, and passed SQLite integrity plus foreign-key checks.
+- The full Piper discovery check found no Piper executable. No Piper engine or Hindi voice model was installed, so real synthesis remains unverified until a locally licensed model/provider is configured; integration tests use a mocked process and generated WAV fixture.
+
+Updated: 2026-12-02
+
 ## Phase 12 — Blender integration
 
 - Added Blender detection across configured paths, `PATH`, Windows registry registrations, and common install folders, plus version checks and a provider executable-path setting.
@@ -74,7 +87,7 @@ Updated: 2026-12-02
 
 ## Validation state
 
-The latest source and configured database migration is `0009_storyboard_scene_manager`. A pre-migration SQLite backup is stored under `C:\StoryForgeData\backups`. The live database passed SQLite integrity and foreign-key checks. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still require their respective local providers; no models or checkpoints are installed by this phase.
+The latest source and configured database migration is `0010_hindi_voice_audio`. A pre-migration SQLite backup is stored under `C:\StoryForgeData\backups`. The live database passed SQLite integrity and foreign-key checks after migration. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still depend on their respective local providers; no models or checkpoints are installed.
 # Phase 8 — Local provider framework
 
 - Added a local provider registry for Ollama, ComfyUI, Piper, Blender, and FFmpeg with bounded live checks, capability reporting, version tracking, saved connection settings, and useful unavailable/error states.

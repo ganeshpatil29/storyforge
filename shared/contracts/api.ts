@@ -174,3 +174,26 @@ export interface ProjectAsset {
   size_bytes: number; sha256: string; current_version: number; is_approved: boolean;
 }
 export interface ProjectAssetVersion { id: string; asset_id: string; version_number: number; original_filename: string; mime_type: string; size_bytes: number; sha256: string; created_at: string }
+
+export interface VoiceProfile {
+  id: string; project_id: string; name: string; provider_key: "piper"; language: string; model_path: string; config_path: string;
+  license_label: string; model_card_path: string | null; license_reviewed: boolean; available: boolean; created_at: string; updated_at: string;
+}
+export interface AudioTimingSegment { text: string; start_ms: number; end_ms: number; timing_source: "estimated_by_text_length" }
+export interface AudioTimings {
+  method: "sentence_duration_estimate"; accuracy: "estimated; not phoneme-aligned"; duration_ms: number; segments: AudioTimingSegment[];
+}
+export interface AudioTake {
+  id: string; project_id: string; episode_id: string | null; character_id: string | null; voice_profile_id: string;
+  asset_id: string; asset_version_id: string; subtitle_asset_version_id: string | null; job_id: string | null;
+  line_id: string; version_number: number; kind: "pronunciation" | "narration" | "dialogue"; test_category: string | null;
+  title: string; source_text: string; duration_ms: number; sample_rate: number; timings: AudioTimings; provider_version: string;
+  voice_license: string; created_at: string; audio_url: string; subtitle_url: string | null;
+}
+export interface AudioGenerateRequest {
+  text: string; title: string; kind: "pronunciation" | "narration" | "dialogue";
+  test_category: "pronunciation" | "voice_differentiation" | "dialogue_timing" | "audio_quality" | null;
+  voice_profile_id: string; episode_id?: string | null; character_id?: string | null; line_id?: string | null;
+  create_subtitles: boolean; timeout_seconds?: number;
+}
+export interface AudioGenerationResult { job_id: string; job_status: string; take: AudioTake | null; error_message: string | null }

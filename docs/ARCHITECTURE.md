@@ -59,6 +59,10 @@ Characters and locations belong to projects. Character profiles and location pro
 
 Each episode can have one storyboard with ordered production scenes and ordered shots. A storyboard generation request must name a screenplay version that belongs to that episode and has an explicit approved decision. Generated scene rows retain the screenplay dialogue and narration, match known project characters and locations where possible, and record that exact screenplay version as their source. Every edit, reorder, shot change, and regeneration writes an immutable storyboard version snapshot. Scene duration is the sum of its shot durations when shots exist; otherwise it uses the planned scene duration. A storyboard is marked stale when its source story has a later version; pending and approved storyboard reviews are then marked stale, and stale boards cannot be submitted for approval. Storyboard approvals reference the exact storyboard version.
 
+## Voice and audio studio
+
+The initial speech adapter runs a separately installed local Piper CLI with an already-present Hindi ONNX voice profile. Project profiles store model/config/model-card paths, the user's license label, and a license-reviewed flag. The CLI is invoked with an argument array and `shell=False`; user text is never interpreted as Python, a script, or shell code. Voice profiles can be assigned to same-project characters through a new immutable character version. TTS jobs persist errors and results; audio and generated SRT subtitles are stored through the asset/version system, with approvals linked to each exact version. Duration is measured from WAV frame count and sample rate. Sentence subtitle timing is estimated proportionally from text length and explicitly marked as not phoneme-aligned. See `docs/VOICE_AND_AUDIO.md` for model/license comparison and setup; the application neither downloads TTS models nor claims a Hindi model will sound natural before listening tests.
+
 ## Development modes
 
 - Browser: run API and `npm run dev` independently.

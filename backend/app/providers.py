@@ -121,6 +121,40 @@ class ExecutableAdapter:
         return text.splitlines()[0][:200], [self.capability], f"{self.executable} is installed and responded to its version check.", []
 
 
+class PiperAdapter:
+    spec = ProviderSpec("piper", "Piper", "text_to_speech", "Local Piper TTS engine; voice models must be installed and licensed separately")
+
+    @staticmethod
+    def discover(configured_path: str | None = None) -> Path | None:
+        candidates: list[Path] = []
+        if configured_path:
+            candidates.append(Path(configured_path).expanduser())
+        found = shutil.which("piper")
+        if found:
+            candidates.append(Path(found))
+        for candidate in candidates:
+            try:
+                result = candidate.resolve(strict=True)
+                if result.is_file() and result.name.casefold() in {"piper", "piper.exe"}:
+                    return result
+            except (OSError, RuntimeError):
+                continue
+        return None
+
+    def check(self, executable_path: str | None, timeout_seconds: int) -> tuple[str, list[str], str, list[str]]:
+        executable = self.discover(executable_path)
+        if executable is None:
+            raise FileNotFoundError("Piper was not found on PATH or at the configured executable path.")
+        version_result = subprocess.run([str(executable), "--version"], capture_output=True, text=True, timeout=timeout_seconds, check=False, shell=False)
+        version_output = (version_result.stdout or version_result.stderr).strip()
+        help_result = subprocess.run([str(executable), "--help"], capture_output=True, text=True, timeout=timeout_seconds, check=False, shell=False)
+        help_output = (help_result.stdout or help_result.stderr).strip()
+        if help_result.returncode != 0 or not help_output or not any(flag in help_output for flag in ("--model", "-m")):
+            raise RuntimeError("Detected Piper executable did not expose the expected local model CLI.")
+        version = version_output.splitlines()[0][:200] if version_result.returncode == 0 and version_output else "Piper CLI (version unavailable)"
+        return version, ["synthesize_wav", "local_model", "voice_profile"], "Piper CLI is available. Configure an installed voice model profile to synthesize audio; StoryForge will not download models.", []
+
+
 class BlenderAdapter:
     spec = ProviderSpec("blender", "Blender", "blender_automation", "Local Blender scene creation, asset import, and preview rendering")
 
@@ -213,7 +247,7 @@ class ProviderRegistry:
         self.adapters: dict[str, ProviderAdapter] = {
             "ollama": OllamaAdapter(),
             "comfyui": ComfyUIAdapter(),
-            "piper": ExecutableAdapter(ProviderSpec("piper", "Piper", "text_to_speech", "Local Piper text-to-speech command"), "piper", "synthesize"),
+            "piper": PiperAdapter(),
             "blender": BlenderAdapter(),
             "ffmpeg": ExecutableAdapter(ProviderSpec("ffmpeg", "FFmpeg", "audio_processing", "Local FFmpeg media processing command"), "ffmpeg", "transcode"),
         }
@@ -243,7 +277,7 @@ class ProviderRegistry:
         capabilities: list[str] = []
         models: list[str] = []
         try:
-            target = config.get("executable_path") if key == "blender" else config.get("base_url")
+            target = config.get("executable_path") if key in {"blender", "piper"} else config.get("base_url")
             version, capabilities, message, models = adapter.check(target, timeout)
             status = "available"
             error = None
@@ -277,15 +311,16 @@ class ProviderRegistry:
                 _local_url(base_url, spec.default_url or "")
             except ValueError as exc:
                 raise HTTPException(status_code=422, detail=str(exc)) from exc
-        if key == "blender" and executable_path:
-            resolved = BlenderAdapter.discover(executable_path)
+        if key in {"blender", "piper"} and executable_path:
+            resolver = BlenderAdapter if key == "blender" else PiperAdapter
+            resolved = resolver.discover(executable_path)
             if resolved is None:
-                raise HTTPException(status_code=422, detail="Configured Blender path is not a valid Blender executable.")
+                raise HTTPException(status_code=422, detail=f"Configured {spec.name} path is not a valid executable.")
             executable_path = str(resolved)
         row = self._record(session, key)
         prior = dict(row.configuration or {})
         prior.update({"base_url": base_url.rstrip("/") if base_url and key in {"ollama", "comfyui"} else None, "timeout_seconds": timeout_seconds})
-        if key == "blender":
+        if key in {"blender", "piper"}:
             prior["executable_path"] = executable_path
         row.configuration = prior
         row.enabled = enabled

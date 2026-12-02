@@ -1,6 +1,6 @@
 # StoryForge AI
 
-StoryForge AI is a local-first Windows desktop foundation for an automated Hindi storytelling production workflow. The user-facing role is monitoring, review, feedback, and approval. This repository provides a React/Vite interface, FastAPI and SQLite backend, Tauri 2 desktop shell, project and episode management, local-provider readiness checks, structured story development, character and location studios, versioned scene and shot planning, and a trusted-script Blender scene/render integration. Blender must be installed locally to run Blender jobs; no Blender or model downloads are automatic.
+StoryForge AI is a local-first Windows desktop foundation for an automated Hindi storytelling production workflow. The user-facing role is monitoring, review, feedback, and approval. This repository provides a React/Vite interface, FastAPI and SQLite backend, Tauri 2 desktop shell, project and episode management, local-provider readiness checks, structured story development, character and location studios, versioned scene and shot planning, trusted-script Blender scene/render integration, and an optional local Hindi voice/audio studio. Blender, Piper, and voice models must be installed/configured locally to run their workflows; no tools or models are downloaded automatically.
 
 ## Requirements
 
@@ -61,6 +61,8 @@ Frontend checks: `npm test`. Backend checks: from `backend`, run `..\.venv\Scrip
 Assets are stored on disk; SQLite holds their metadata and version checksums. See [docs/DATABASE.md](docs/DATABASE.md) for asset import, version retrieval, integrity verification, backups, restore, job queue, and approval API routes. Apply current Alembic migrations before starting the API.
 
 For Blender detection, trusted scene templates, and the local preview-scene API workflow, see [docs/BLENDER_INTEGRATION.md](docs/BLENDER_INTEGRATION.md).
+
+For Hindi TTS setup, model/license evaluation, voice profiles, audio versions, and the limits of estimated subtitle timing, see [docs/VOICE_AND_AUDIO.md](docs/VOICE_AND_AUDIO.md).
 
 ## Architecture
 

@@ -20,6 +20,10 @@ Migration `0007_story_approval_delete_rule` lets approval links be cleared if th
 
 Migration `0008_character_location_studio` adds project-linked characters, immutable character versions, separately versioned costumes, versioned locations, exact-version asset assignments, and project-scoped creative dependencies. Character, costume, and location approvals link to their exact profile versions. Asset assignments reference both the asset and asset-version rows, and prevent deletion until the reference is removed.
 
+Migration `0009_storyboard_scene_manager` adds versioned episode storyboards, ordered scenes and shots, and exact storyboard approvals. Migration `0010_hindi_voice_audio` adds project voice profiles and immutable logical audio takes, each linked to exact audio/subtitle asset versions, voice license label, duration, sample rate, dialogue timing metadata, and provider job history. WAV and subtitle contents stay in the filesystem asset store.
+
+The configured local database was advanced to `0010_hindi_voice_audio` on 2026-12-02 after saving `C:\StoryForgeData\backups\storyforge-pre-phase13-20261202.sqlite3`; the post-migration SQLite integrity and foreign-key checks were clean.
+
 ## Commands
 
 From the repository root, create and activate the Python 3.12 virtual environment and install dependencies as described in `README.md`. Then apply or inspect migrations:
@@ -75,6 +79,10 @@ Use `alembic revision --autogenerate -m "describe schema change"` to propose lat
 - `GET|POST /api/v1/creative-assets`: link a project's exact asset version to a current character, costume, or location version; `DELETE /api/v1/creative-assets/{id}` removes a link.
 - `GET|POST /api/v1/creative/dependencies` and `DELETE /api/v1/creative/dependencies/{id}`: record and remove same-project creative dependencies with cycle protection.
 - `POST /api/v1/creative/{owner_type}/{owner_id}/versions/{version_id}/approval`: request human approval for an exact current character, costume, or location version.
+- `GET|POST /api/v1/projects/{id}/voice-profiles`: list/register local Hindi Piper profiles; the profile points at existing ONNX/config/model-card files and stores license review state.
+- `PUT /api/v1/characters/{id}/voice-assignment`: assign a same-project voice profile and create a new immutable character profile version.
+- `POST /api/v1/projects/{id}/audio/generate`: generate local pronunciation/narration/dialogue audio from an installed, enabled Piper CLI and user-registered Hindi model.
+- `GET /api/v1/projects/{id}/audio/takes`: list audio line versions, measured durations, estimated timings, and exact WAV/SRT download URLs.
 
 Project deletion removes its episodes and approvals through foreign-key rules. Jobs remain as history with project and episode references cleared; job events remain attached to those jobs. Episode progress is the average progress of its non-cancelled jobs and is zero when no jobs exist.
 

@@ -10,6 +10,7 @@ from .creative_schemas import (AssetAssignmentCreate, CharacterCreate, Character
     CostumeUpdate, CostumeVersionRead, LocationCreate, LocationRead, LocationUpdate, LocationVersionRead)
 from .models import (Approval, Asset, AssetVersion, Character, CharacterCostume, CharacterVersion, CreativeAssetAssignment,
     CreativeDependency, CostumeVersion, Episode, Location, LocationVersion, Project, now_utc)
+from .models import VoiceProfile
 
 
 class CreativeStudioService:
@@ -136,6 +137,18 @@ class CreativeStudioService:
             character = self.session.get(Character, character_id)
             if "name" in changes:
                 character.name = changes["name"]
+            self._create_profile_version("character", character, profile, current.id)
+        return self._character_read(character)
+
+    def assign_character_voice(self, character_id: str, voice_profile_id: str) -> CharacterRead:
+        character, current = self._version("character", character_id)
+        voice = self.session.get(VoiceProfile, voice_profile_id)
+        if voice is None or voice.project_id != character.project_id:
+            raise HTTPException(status_code=422, detail="Voice profile must belong to the character's project.")
+        profile = {**current.profile, "voice_assignment": voice.id}
+        self.session.commit()
+        with self.session.begin():
+            character = self.session.get(Character, character_id)
             self._create_profile_version("character", character, profile, current.id)
         return self._character_read(character)
 

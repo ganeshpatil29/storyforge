@@ -324,3 +324,44 @@ class AssetVersion(Base):
     sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)
     asset: Mapped[Asset] = relationship(back_populates="versions")
+
+
+class VoiceProfile(TimestampMixin, Base):
+    __tablename__ = "voice_profiles"
+    __table_args__ = (UniqueConstraint("project_id", "name", name="uq_voice_profile_project_name"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    provider_key: Mapped[str] = mapped_column(String(40), default="piper", nullable=False)
+    language: Mapped[str] = mapped_column(String(20), default="hi-IN", nullable=False)
+    model_path: Mapped[str] = mapped_column(String(1024), nullable=False)
+    config_path: Mapped[str] = mapped_column(String(1024), nullable=False)
+    license_label: Mapped[str] = mapped_column(String(200), nullable=False)
+    model_card_path: Mapped[str | None] = mapped_column(String(1024))
+    license_reviewed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class AudioTake(Base):
+    __tablename__ = "audio_takes"
+    __table_args__ = (UniqueConstraint("line_id", "version_number", name="uq_audio_take_line_version"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    episode_id: Mapped[str | None] = mapped_column(ForeignKey("episodes.id", ondelete="SET NULL"), index=True)
+    character_id: Mapped[str | None] = mapped_column(ForeignKey("characters.id", ondelete="SET NULL"), index=True)
+    voice_profile_id: Mapped[str] = mapped_column(ForeignKey("voice_profiles.id", ondelete="RESTRICT"), nullable=False, index=True)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id", ondelete="RESTRICT"), nullable=False, index=True)
+    asset_version_id: Mapped[str] = mapped_column(ForeignKey("asset_versions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    subtitle_asset_version_id: Mapped[str | None] = mapped_column(ForeignKey("asset_versions.id", ondelete="SET NULL"), index=True)
+    job_id: Mapped[str | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"), index=True)
+    line_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    kind: Mapped[str] = mapped_column(String(24), nullable=False)
+    test_category: Mapped[str | None] = mapped_column(String(32))
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    source_text: Mapped[str] = mapped_column(Text, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    sample_rate: Mapped[int] = mapped_column(Integer, nullable=False)
+    timings: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    provider_version: Mapped[str] = mapped_column(String(200), nullable=False)
+    voice_license: Mapped[str] = mapped_column(String(200), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)

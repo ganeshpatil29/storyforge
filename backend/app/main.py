@@ -36,6 +36,8 @@ from .storyboard_service import StoryboardService
 from .storyboard_schemas import GenerateStoryboardRequest, ReorderRequest, SceneCreate, SceneRead, SceneUpdate, ShotCreate, ShotRead, ShotUpdate, StoryboardRead, StoryboardVersionRead
 from .blender_schemas import BlenderTestSceneRequest
 from .blender_service import BlenderIntegrationService
+from .voice_schemas import AudioGenerateRequest, AudioGenerationRead, AudioTakeRead, CharacterVoiceAssignment, VoiceProfileCreate, VoiceProfileRead
+from .voice_service import VoiceStudioService
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -508,6 +510,35 @@ def update_character(character_id: str, data: CharacterUpdate, session: Session 
 @app.get("/api/v1/characters/{character_id}/versions", response_model=ApiResponse[list[CharacterVersionRead]])
 def list_character_versions(character_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[CharacterVersionRead]]:
     return ApiResponse(data=CreativeStudioService(session).character_versions(character_id))
+
+
+@app.put("/api/v1/characters/{character_id}/voice-assignment", response_model=ApiResponse[CharacterRead])
+def assign_character_voice(character_id: str, data: CharacterVoiceAssignment, session: Session = Depends(get_session)) -> ApiResponse[CharacterRead]:
+    return ApiResponse(data=CreativeStudioService(session).assign_character_voice(character_id, data.voice_profile_id))
+
+
+@app.get("/api/v1/projects/{project_id}/voice-profiles", response_model=ApiResponse[list[VoiceProfileRead]])
+def list_voice_profiles(project_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[VoiceProfileRead]]:
+    return ApiResponse(data=VoiceStudioService(session).list_profiles(project_id))
+
+
+@app.post("/api/v1/projects/{project_id}/voice-profiles", response_model=ApiResponse[VoiceProfileRead], status_code=201)
+def create_voice_profile(project_id: str, data: VoiceProfileCreate, session: Session = Depends(get_session)) -> ApiResponse[VoiceProfileRead]:
+    return ApiResponse(data=VoiceStudioService(session).create_profile(project_id, data))
+
+
+@app.get("/api/v1/projects/{project_id}/audio/takes", response_model=ApiResponse[list[AudioTakeRead]])
+def list_audio_takes(project_id: str, limit: int = Query(default=50, ge=1, le=100), session: Session = Depends(get_session)) -> ApiResponse[list[AudioTakeRead]]:
+    return ApiResponse(data=VoiceStudioService(session).list_takes(project_id, limit))
+
+
+@app.post("/api/v1/projects/{project_id}/audio/generate", response_model=ApiResponse[AudioGenerationRead], status_code=201)
+def generate_project_audio(project_id: str, data: AudioGenerateRequest, session: Session = Depends(get_session)) -> ApiResponse[AudioGenerationRead]:
+    job, take = VoiceStudioService(session).generate(project_id, data)
+    result = AudioGenerationRead(job_id=job.id, job_status=job.status,
+        take=VoiceStudioService(session)._take_read(take) if take else None,
+        error_message=job.error_message)
+    return ApiResponse(data=result)
 
 
 @app.post("/api/v1/characters/{character_id}/costumes", response_model=ApiResponse[CostumeRead], status_code=201)
