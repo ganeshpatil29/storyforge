@@ -214,3 +214,18 @@ export interface AnimationRenderResult {
   preview_start_asset_id: string; preview_start_asset_version_id: string;
   preview_end_asset_id: string; preview_end_asset_version_id: string;
 }
+
+export type TimelineTrackType = "video" | "dialogue" | "narration" | "music" | "sound_effects" | "subtitles";
+export interface TimelineClip {
+  id: string; track_id: string; clip_order: number; title: string; asset_id: string; asset_version_id: string;
+  audio_take_id: string | null; source_duration_ms: number; source_in_ms: number; start_ms: number; duration_ms: number;
+  end_ms: number; volume: number; media_status: "available" | "missing" | "changed"; media_url: string; mime_type: string;
+}
+export interface TimelineTrack {
+  id: string; timeline_id: string; track_order: number; track_type: TimelineTrackType; name: string;
+  volume: number; muted: boolean; clips: TimelineClip[];
+}
+export interface TimelineProject {
+  id: string; project_id: string; episode_id: string | null; name: string; revision: number;
+  duration_ms: number; created_at: string; updated_at: string; tracks: TimelineTrack[];
+}

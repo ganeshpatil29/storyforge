@@ -69,3 +69,5 @@ For versioned animation scenes, supported basic actions, Blender render jobs, an
 ## Architecture
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE.md](docs/DATABASE.md), and [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md). There are no paid dependencies in this foundation. Local generation features require their respective installed providers.
+
+For timeline editing, persistent clip/track data, local streaming preview, API routes, and current export limitations, see [docs/VIDEO_EDITOR.md](docs/VIDEO_EDITOR.md).

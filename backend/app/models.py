@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -387,3 +387,43 @@ class AudioTake(Base):
     provider_version: Mapped[str] = mapped_column(String(200), nullable=False)
     voice_license: Mapped[str] = mapped_column(String(200), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)
+
+
+class Timeline(TimestampMixin, Base):
+    __tablename__ = "timelines"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    episode_id: Mapped[str | None] = mapped_column(ForeignKey("episodes.id", ondelete="SET NULL"), index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+
+class TimelineTrack(TimestampMixin, Base):
+    __tablename__ = "timeline_tracks"
+    __table_args__ = (UniqueConstraint("timeline_id", "track_order", name="uq_timeline_track_order"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    timeline_id: Mapped[str] = mapped_column(ForeignKey("timelines.id", ondelete="CASCADE"), nullable=False, index=True)
+    track_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    track_type: Mapped[str] = mapped_column(String(24), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    volume: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    muted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class TimelineClip(TimestampMixin, Base):
+    __tablename__ = "timeline_clips"
+    __table_args__ = (
+        UniqueConstraint("track_id", "clip_order", name="uq_timeline_clip_order"),
+        CheckConstraint("((asset_version_id IS NOT NULL AND audio_take_id IS NULL) OR (asset_version_id IS NULL AND audio_take_id IS NOT NULL))", name="ck_timeline_clip_one_source"),
+    )
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    track_id: Mapped[str] = mapped_column(ForeignKey("timeline_tracks.id", ondelete="CASCADE"), nullable=False, index=True)
+    clip_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    asset_version_id: Mapped[str | None] = mapped_column(ForeignKey("asset_versions.id", ondelete="RESTRICT"), index=True)
+    audio_take_id: Mapped[str | None] = mapped_column(ForeignKey("audio_takes.id", ondelete="RESTRICT"), index=True)
+    source_duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    source_in_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    start_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    volume: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)

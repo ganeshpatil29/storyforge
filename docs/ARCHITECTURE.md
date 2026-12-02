@@ -74,3 +74,7 @@ Animation scenes are stored as immutable SQLite versions and pin one character a
 - Build: `npm run build` creates `dist/`, consumed by Tauri's bundle configuration.
 
 No cloud service or paid API is required. The frontend currently uses a hosted Google Fonts stylesheet as an optional visual enhancement; system sans-serif fallback remains available, and the stylesheet can be removed to make the interface fully offline.
+
+## Video editor and timeline
+
+Timeline records provide an editable persistent arrangement of video, dialogue, narration, music, sound effects, and subtitle tracks. Track/clip order, clip start, source trim, measured duration, volume, mute, and exact source references are saved in SQLite. Mutations use optimistic revision checks. The frontend streams media from a loopback API route with browser range support and does not buffer full episodes into memory. FFprobe reads duration metadata without decoding the full media; SRT/VTT and WAV durations use bounded local readers. Timeline preview is not a rendered export/mixer. See `docs/VIDEO_EDITOR.md`.

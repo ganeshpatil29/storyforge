@@ -22,7 +22,7 @@ Migration `0008_character_location_studio` adds project-linked characters, immut
 
 Migration `0009_storyboard_scene_manager` adds versioned episode storyboards, ordered scenes and shots, and exact storyboard approvals. Migration `0010_hindi_voice_audio` adds project voice profiles and immutable logical audio takes, each linked to exact audio/subtitle asset versions, voice license label, duration, sample rate, dialogue timing metadata, and provider job history. WAV and subtitle contents stay in the filesystem asset store.
 
-The configured local database was advanced to `0010_hindi_voice_audio` on 2026-12-02 after saving `C:\StoryForgeData\backups\storyforge-pre-phase13-20261202.sqlite3`; the post-migration SQLite integrity and foreign-key checks were clean.
+The configured local database is at `0012_video_editor_timeline` (2026-12-02). Before Phase 15, a consistent SQLite backup was saved to `C:\StoryForgeData\backups\storyforge-pre-phase15-20261202.sqlite3`; the migrated database passed SQLite integrity and foreign-key checks.
 
 ## Commands
 
@@ -97,3 +97,7 @@ Successful responses use `{ "data": ..., "request_id": ... }`. Errors use `{ "er
 ## Backups
 
 `app.backup.backup_database(engine, destination)` uses SQLite's online backup API for a consistent database copy. `app.backup_restore.BackupRestoreService` creates a ZIP containing that copy plus all asset files, with per-file checksums. Restore validates archive paths and checksums and runs SQLite integrity validation before replacement. Keep backup copies on another physical device for drive-failure protection; no application can protect data from failure of the only stored copy.
+
+## Video editor timeline
+
+Migration `0012_video_editor_timeline` adds project/episode-linked timelines, ordered tracks, and ordered clips. Clip records point to an exact `asset_version_id` or an `audio_take_id`; media remains in the existing on-disk asset store. Integer millisecond fields store timeline start, source-in, duration, and probed source duration. Track volume/mute and clip volume are saved in SQLite. Unique track/clip ordering constraints and foreign keys preserve relationships. API edits require a revision number to avoid stale concurrent updates. See [VIDEO_EDITOR.md](VIDEO_EDITOR.md) for the routes and preview behavior.

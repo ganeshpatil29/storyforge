@@ -40,6 +40,9 @@ from .voice_schemas import AudioGenerateRequest, AudioGenerationRead, AudioTakeR
 from .voice_service import VoiceStudioService
 from .animation_schemas import AnimationSceneRead, AnimationSceneVersionRead, AnimationSceneWrite, AnimationRenderRequest
 from .animation_service import AnimationService
+from .timeline_schemas import (ClipOrderRequest, TimelineClipCreate, TimelineClipUpdate, TimelineCreate,
+    TimelineRead, TimelineTrackCreate, TimelineTrackUpdate, TimelineUpdate, TrackOrderRequest)
+from .timeline_service import TimelineService
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -193,6 +196,20 @@ def download_asset_version(asset_id: str, version_number: int, session: Session 
     original = Path(version.original_filename)
     version_filename = f"{original.stem}.v{version_number:04d}{original.suffix}"
     return FileResponse(path, media_type=version.mime_type, filename=version_filename)
+
+
+@app.get("/api/v1/timeline-media/{asset_version_id}")
+def stream_timeline_media(asset_version_id: str, session: Session = Depends(get_session)) -> FileResponse:
+    version = session.get(AssetVersion, asset_version_id)
+    asset = session.get(Asset, version.asset_id) if version else None
+    if version is None or asset is None:
+        raise HTTPException(status_code=404, detail="Timeline media version not found.")
+    path = FileMetadataService(session).safe_asset_path(asset, version.relative_path)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Timeline media is missing from local storage.")
+    if path.stat().st_size != version.size_bytes:
+        raise HTTPException(status_code=409, detail="Timeline media changed after registration.")
+    return FileResponse(path, media_type=version.mime_type)
 
 
 @app.post("/api/v1/assets/{asset_id}/verify", response_model=ApiResponse[AssetIntegrityRead])
@@ -378,6 +395,66 @@ def render_animation_scene(scene_id: str, background_tasks: BackgroundTasks, dat
     job = AnimationService(session).queue_render(scene_id, data.timeout_seconds)
     background_tasks.add_task(_run_animation_render, job.id)
     return ApiResponse(data=JobRead.model_validate(job))
+
+
+@app.get("/api/v1/projects/{project_id}/timelines", response_model=ApiResponse[list[TimelineRead]])
+def list_project_timelines(project_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[TimelineRead]]:
+    return ApiResponse(data=[TimelineRead.model_validate(item) for item in TimelineService(session).list_timelines(project_id)])
+
+
+@app.post("/api/v1/projects/{project_id}/timelines", response_model=ApiResponse[TimelineRead], status_code=201)
+def create_project_timeline(project_id: str, data: TimelineCreate, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).create_timeline(project_id, data)))
+
+
+@app.get("/api/v1/timelines/{timeline_id}", response_model=ApiResponse[TimelineRead])
+def get_timeline(timeline_id: str, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).get_timeline(timeline_id)))
+
+
+@app.patch("/api/v1/timelines/{timeline_id}", response_model=ApiResponse[TimelineRead])
+def update_timeline(timeline_id: str, data: TimelineUpdate, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).update_timeline(timeline_id, data)))
+
+
+@app.post("/api/v1/timelines/{timeline_id}/tracks", response_model=ApiResponse[TimelineRead], status_code=201)
+def add_timeline_track(timeline_id: str, data: TimelineTrackCreate, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).add_track(timeline_id, data)))
+
+
+@app.put("/api/v1/timelines/{timeline_id}/tracks/order", response_model=ApiResponse[TimelineRead])
+def reorder_timeline_tracks(timeline_id: str, data: TrackOrderRequest, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).reorder_tracks(timeline_id, data)))
+
+
+@app.patch("/api/v1/timeline-tracks/{track_id}", response_model=ApiResponse[TimelineRead])
+def update_timeline_track(track_id: str, data: TimelineTrackUpdate, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).update_track(track_id, data)))
+
+
+@app.delete("/api/v1/timeline-tracks/{track_id}", response_model=ApiResponse[TimelineRead])
+def delete_timeline_track(track_id: str, expected_revision: int | None = Query(default=None, ge=1), session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).delete_track(track_id, expected_revision)))
+
+
+@app.post("/api/v1/timeline-tracks/{track_id}/clips", response_model=ApiResponse[TimelineRead], status_code=201)
+def add_timeline_clip(track_id: str, data: TimelineClipCreate, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).add_clip(track_id, data)))
+
+
+@app.put("/api/v1/timeline-tracks/{track_id}/clips/order", response_model=ApiResponse[TimelineRead])
+def reorder_timeline_clips(track_id: str, data: ClipOrderRequest, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).reorder_clips(track_id, data)))
+
+
+@app.patch("/api/v1/timeline-clips/{clip_id}", response_model=ApiResponse[TimelineRead])
+def update_timeline_clip(clip_id: str, data: TimelineClipUpdate, session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).update_clip(clip_id, data)))
+
+
+@app.delete("/api/v1/timeline-clips/{clip_id}", response_model=ApiResponse[TimelineRead])
+def delete_timeline_clip(clip_id: str, expected_revision: int | None = Query(default=None, ge=1), session: Session = Depends(get_session)) -> ApiResponse[TimelineRead]:
+    return ApiResponse(data=TimelineRead.model_validate(TimelineService(session).delete_clip(clip_id, expected_revision)))
 
 
 @app.post("/api/v1/projects/{project_id}/blender/test-scene", response_model=ApiResponse[JobRead], status_code=201)
@@ -777,4 +854,5 @@ async def http_error_handler(request: Request, exc: HTTPException) -> JSONRespon
 
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
-    return JSONResponse(status_code=422, content=ErrorResponse(error={"code": "validation_error", "message": "Request validation failed.", "details": {"errors": exc.errors()}}).model_dump())
+    errors = [{key: value for key, value in error.items() if key not in {"ctx", "input"}} for error in exc.errors()]
+    return JSONResponse(status_code=422, content=ErrorResponse(error={"code": "validation_error", "message": "Request validation failed.", "details": {"errors": errors}}).model_dump())

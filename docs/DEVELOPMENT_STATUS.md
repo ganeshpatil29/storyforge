@@ -1,5 +1,17 @@
 # Development status
 
+## Phase 15 — Video editor and timeline
+
+- Added persistent timelines, six initial track types, custom/reorderable tracks, clip creation/removal/move/reorder, trim/start/duration/volume controls, and revision-checked edits.
+- Added media metadata probing (WAV headers, bounded subtitle parsing, and FFprobe for other audio/video), exact asset-version and generated AudioTake references, source/track validation, and missing/changed-file detection.
+- Added range-capable local media streaming and browser timeline preview with lazy media loading, a playhead, audio playback, and subtitle overlay; long media is not read wholesale into application memory.
+- Added backend integration coverage for timing, persistence, source constraints, revisions, missing files, and byte-range responses; added video-editor implementation and usage documentation.
+- Backend suite: 32 passed in the pinned project virtual environment. Frontend suite: 5 passed. TypeScript production build passed. System Python does not include pytest; repository `.venv` is used.
+
+Updated: 2026-12-02
+
+
+
 ## Phase 13 — Hindi voice and audio studio
 
 - Added migration `0010_hindi_voice_audio` for project-scoped local Hindi voice profiles and versioned audio-take records linked to exact audio/subtitle asset versions.
@@ -87,7 +99,7 @@ Updated: 2026-12-02
 
 ## Validation state
 
-The latest source migration is `0011_3d_animation_scenes`. It persists versioned animation scenes with exact character and location asset-version references. Blender render output is job-tracked and awaits human approval for the `.blend` and both previews. The available development machine has not demonstrated a real Blender render; automated animation tests use a mocked Blender subprocess. Back up the live database before applying migration `0011` if it has not yet been migrated. The pre-Phase 13 SQLite backup is stored under `C:\StoryForgeData\backups`. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still depend on their respective local providers; no models or checkpoints are installed.
+The latest source migration is `0012_video_editor_timeline`. It persists versioned animation scenes with exact character and location asset-version references. Blender render output is job-tracked and awaits human approval for the `.blend` and both previews. The available development machine has not demonstrated a real Blender render; automated animation tests use a mocked Blender subprocess. The configured database has been backed up and migrated through `0012_video_editor_timeline`; the pre-Phase 15 SQLite backup is `C:\StoryForgeData\backups\storyforge-pre-phase15-20261202.sqlite3`. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still depend on their respective local providers; no models or checkpoints are installed.
 
 Phase 14 adds the initial Blender animation workflow: character transforms, basic idle/walk/run/gesture motion, camera motion, conditional shape-key expressions, lighting, render previews, scene save/reopen validation, and recoverable job errors. Advanced animation and lip-sync are not implemented. See [ANIMATION_ENGINE.md](ANIMATION_ENGINE.md).
 # Phase 8 — Local provider framework
@@ -97,4 +109,3 @@ Phase 14 adds the initial Blender animation workflow: character transforms, basi
 - Provider-aware job requests now require an enabled, reachable provider before entering the queue.
 - Added the Providers dashboard page. It does not generate sample outputs or download models.
 - Real generation and synthesis worker handlers are still registered separately; this phase adds provider readiness and job gating, not generated creative results.
-
