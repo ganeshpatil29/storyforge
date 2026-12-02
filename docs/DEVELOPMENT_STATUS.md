@@ -12,6 +12,17 @@
 
 Updated: 2026-12-02
 
+## Phase 17 — Quality assurance
+
+- Backend suite: 37 passed in 17.54 seconds; frontend suite: 5 passed; TypeScript/Vite production build passed; Tauri Rust crate compiled with cached dependencies in offline mode.
+- Added automated tests for simulated low disk space and unavailable local Ollama provider behavior.
+- Actual configured SQLite database passed read-only integrity and foreign-key checks at migration `0013_video_rendering_exports`.
+- Isolated API restart/persistence smoke test passed using a disposable database and data directory.
+- Windows 11 x64 hardware inspection completed. Blender and Piper are not installed, GPU memory and DirectX remain unknown, and Vulkan diagnostic output reports a missing Steam overlay layer configuration.
+- Created QA, integration, known-issues, performance, security and recovery reports under `docs/`. Full desktop launch/restart and real Blender/Piper workflows remain unverified; see `docs/QA_REPORT.md`.
+
+Updated: 2026-12-02
+
 ## Phase 15 — Video editor and timeline
 
 - Added persistent timelines, six initial track types, custom/reorderable tracks, clip creation/removal/move/reorder, trim/start/duration/volume controls, and revision-checked edits.

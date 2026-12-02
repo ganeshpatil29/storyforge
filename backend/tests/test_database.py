@@ -74,3 +74,17 @@ def test_validation_errors_use_standard_error_shape(client):
     response = client.post("/api/v1/projects", json={"name": ""})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "validation_error"
+
+
+def test_missing_local_provider_is_reported_unavailable(client, monkeypatch):
+    from app.providers import provider_registry
+
+    def unavailable(_target, _timeout):
+        raise ConnectionError("local Ollama endpoint is not running")
+
+    monkeypatch.setattr(provider_registry.adapters["ollama"], "check", unavailable)
+    response = client.post("/api/v1/providers/ollama/check")
+
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "unavailable"
+    assert "not running" in response.json()["data"]["message"]

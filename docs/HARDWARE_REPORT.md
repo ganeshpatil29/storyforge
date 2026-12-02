@@ -1,51 +1,49 @@
 # StoryForge AI hardware report
 
-Updated: 2026-12-01
+**Collected:** 2026-12-02 18:08 local time
 
-## Scope and confidence
+**Method:** `scripts/hardware_check.ps1 -Json`; read-only Windows CIM and installed-tool discovery.
 
-The available notes provide estimated hardware values. The inspection script was run from the restricted Codex execution context on 2026-12-01, but Windows CIM returned unknown values for the OS, CPU, RAM, GPU, and disks. This is not evidence that those components are missing. Values below are separated into user-provided estimates and unconfirmed fields. Run `powershell -ExecutionPolicy Bypass -File .\scripts\hardware_check.ps1 -Json` in a normal PowerShell session on the Windows PC and copy its output into the collected-results section before treating host details as confirmed.
+## Confirmed system facts
 
-## Known estimates
+| Item | Observed value |
+|---|---|
+| Operating system | Windows 11 Home Single Language, version 10.0.26300, 64-bit |
+| CPU | AMD Ryzen 5 5600H with Radeon Graphics; 6 cores / 12 logical processors |
+| Physical RAM | 16.00 GB |
+| Available RAM at inspection | 4.99 GB |
+| GPU | AMD Radeon(TM) Graphics; driver `31.0.21916.1002` |
+| Windows-reported adapter RAM | 536,870,912 bytes (512 MiB); treated as possibly incomplete/capped, not confirmed usable VRAM |
+| C: fixed NTFS volume | 375.29 GB capacity; 87.25 GB free |
+| D: fixed NTFS volume | 100.00 GB capacity; 84.22 GB free |
 
-| Item | Value | Confidence |
-|---|---|---|
-| RAM | 16 GB | User-provided estimate; not remeasured here |
-| CPU family | Intel Core i5 or AMD Ryzen 5 | User-provided; exact model unknown |
-| GPU vendor | AMD | User-provided; exact model unknown |
-| Free SSD space | Approximately 100–250 GB | User-provided estimate; drive and current free space unknown |
+The script enumerates fixed volumes but does not determine SSD versus HDD. Storage type is therefore unknown. Free-space values are a point-in-time measurement and will change.
 
-## Unknown until inspection
+## Unknown or inconclusive
 
-- Windows edition, build and system architecture
-- Exact CPU model, physical cores and logical processors
-- Installed and currently available memory
-- Exact AMD GPU model and driver version
-- Dedicated and shared GPU memory budgets
-- DirectX version and Vulkan runtime/device details
-- SSD capacity, free space, and which drive holds project data
-- Installed versions and PATH visibility for developer tools
+- Reliable dedicated and shared GPU memory budgets are not exposed by the script; the CIM adapter RAM field is only a hint.
+- DirectX version was not extracted from `dxdiag` output.
+- `vulkaninfo.exe` exists, but reports a loader error because `C:\Program Files (x86)\Steam\SteamOverlayVulkanLayer64.json` could not be opened. The diagnostic command exits 0 despite the error. Vulkan device/backend support is not confirmed.
+- Blender, Piper and the Python package/model data required for real generation were not detected by the available checks.
+- The script checks command presence, not whether Ollama or ComfyUI endpoints are reachable.
+- Physical disk type (SSD/HDD) is unknown.
 
-The script records Windows CIM's `AdapterRAM` separately, but this value can be capped or incomplete. It deliberately labels dedicated/shared GPU memory as unknown unless a reliable value is available.
+## Software readiness observed
 
-## Current software readiness
+Environment verification passed. Git 2.56.0, Python 3.12.10, Node.js 26.13.1, npm 12.2.3, Rust/cargo 1.99.1, MSVC Build Tools 2022 (`14.44.35207`), WebView2 `158.0.4370.45`, and FFmpeg/ffprobe 9.0.1 were detected. The configured C:/StoryForge and C:/StoryForgeData directories and expected data subdirectories exist. Blender was not found. Vulkan utility is present but its diagnostic did not establish support.
 
-The environment verification run on 2026-12-01 found Git 2.56.0, Python 3.12.10 at the standard per-user install path, Node.js 26.13.1, npm 12.2.3, Rust/cargo 1.99.1, MSVC Build Tools 2022 with compiler `14.44.35207`, WebView2 158.0.4370.45, and FFmpeg 9.0.1. However, `python` on PATH resolves to Python 3.11.9 and `py` reports no installed Python. Use the explicit Python 3.12 path when creating a virtual environment. Blender is not confirmed installed. Re-run `scripts/verify_environment.ps1 -Json` for a fresh result.
+## Workload guidance
 
-## Compatibility guidance
+- **Suitable now:** React/TypeScript development, Python/FastAPI and SQLite development, story editing, small test assets, and short FFmpeg exports. The Phase 17 frontend/backend tests and desktop Rust compile passed on this machine.
+- **Possible with lower settings:** Short CPU-based Blender work if Blender is installed later; keep scenes, textures and previews small until a real render is benchmarked. Short 1080p exports may work, but available RAM and storage need monitoring.
+- **Unverified or likely constrained:** GPU rendering, large Blender scenes, high-resolution image generation, long episode renders, large local language models, and sustained concurrent media work. Only 4.99 GB RAM was available during inspection and effective VRAM is unknown.
+- **Ollama:** A CPU path may be feasible with a small quantized model, but speed and memory fit need an explicitly authorized model install and measured trial. No model was downloaded.
+- **ComfyUI/AMD acceleration:** Compatibility cannot be determined from this inspection. Do not assume ROCm support. No ComfyUI, checkpoint or ROCm package was installed.
 
-- **Blender:** Until the GPU model and driver are known, use Blender for scene setup, low-resolution work, and CPU rendering. Do not assume GPU rendering or a particular Eevee graphics backend is supported. Confirm the GPU's graphics API support and memory before choosing a production renderer or texture sizes.
-- **Ollama:** A CPU-only installation path is possible, but feasible model size and speed depend on available RAM and CPU. If later approved, keep model data under `C:\StoryForgeData\models\ollama` using Ollama's supported model-directory setting. No installation is performed by this report.
-- **ComfyUI:** A Windows/Python environment can be placed under `C:\StoryForge\tools\ComfyUI`, with checkpoints and other large assets under `C:\StoryForgeData\models\comfyui`. AMD acceleration depends on the exact GPU, driver, operating system, and supported backend. ROCm support is not assumed. No installation is performed by this report.
+## Storage recommendation
 
-## Storage guidance
+The prior estimate of 100–250 GB free is not current: C: has 87.25 GB free and D: 84.22 GB free. Keep large media, renders, caches and exports on the configured data volume, maintain a free-space buffer for temporary intermediates, and monitor both drives. Defer model/checkpoint downloads and long renders until storage use and actual GPU support are understood.
 
-Keep source, application environments, and databases separate from generated media. Store projects, renders, models and caches under `C:\StoryForgeData`. With only an estimated 100–250 GB free, reserve space for Windows and application updates and monitor free space before adding checkpoints or video. Prefer small test assets and short, low-resolution previews until actual drive capacity and free space are recorded.
+## Reproduction
 
-## Workload fit before GPU identification
-
-Reasonable starting workloads are application development, SQLite project management, scripting, story editing, and small local inference experiments if memory permits. Full-resolution video production, large local language models, high-resolution image generation, and GPU rendering should be treated as unverified or reduced-quality workloads until the hardware report is collected.
-
-## Collected inspection output
-
-The restricted execution returned no CIM hardware records and no usable DirectX output. Vulkan utility output included a Steam overlay loader warning, so Vulkan device support is not confirmed. Run the script above in a normal PowerShell session and add that JSON output here so results can be reproduced and reviewed.
+From the repository root in PowerShell, run `powershell -ExecutionPolicy Bypass -File .\scripts\hardware_check.ps1 -Json`. The script makes no installations and writes no persistent report; it may create and remove a temporary dxdiag text file.

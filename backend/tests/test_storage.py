@@ -72,6 +72,22 @@ def test_integrity_reports_corruption(client, isolated_storage: Path, migrated_d
     engine.dispose()
 
 
+def test_storage_status_reports_simulated_low_disk_space(client, monkeypatch):
+    """Exercise the low-space warning without filling a real drive."""
+    from collections import namedtuple
+
+    usage_type = namedtuple("usage", "total used free")
+    monkeypatch.setattr("app.storage.shutil.disk_usage", lambda _path: usage_type(1000, 990, 10))
+
+    response = client.get("/api/v1/storage/status")
+
+    assert response.status_code == 200
+    status = response.json()["data"]
+    assert status["low_space"] is True
+    assert status["free_bytes"] == 10
+    assert status["low_space_roots"]
+
+
 def test_full_backup_restore_recovers_database_and_media(isolated_storage: Path):
     database = isolated_storage / "database.sqlite3"
     assets = isolated_storage / "assets"
