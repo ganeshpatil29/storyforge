@@ -87,7 +87,9 @@ Updated: 2026-12-02
 
 ## Validation state
 
-The latest source and configured database migration is `0010_hindi_voice_audio`. A pre-migration SQLite backup is stored under `C:\StoryForgeData\backups`. The live database passed SQLite integrity and foreign-key checks after migration. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still depend on their respective local providers; no models or checkpoints are installed.
+The latest source migration is `0011_3d_animation_scenes`. It persists versioned animation scenes with exact character and location asset-version references. Blender render output is job-tracked and awaits human approval for the `.blend` and both previews. The available development machine has not demonstrated a real Blender render; automated animation tests use a mocked Blender subprocess. Back up the live database before applying migration `0011` if it has not yet been migrated. The pre-Phase 13 SQLite backup is stored under `C:\StoryForgeData\backups`. Hardware details remain unconfirmed until collected in a native Windows session. Story and production media generation still depend on their respective local providers; no models or checkpoints are installed.
+
+Phase 14 adds the initial Blender animation workflow: character transforms, basic idle/walk/run/gesture motion, camera motion, conditional shape-key expressions, lighting, render previews, scene save/reopen validation, and recoverable job errors. Advanced animation and lip-sync are not implemented. See [ANIMATION_ENGINE.md](ANIMATION_ENGINE.md).
 # Phase 8 — Local provider framework
 
 - Added a local provider registry for Ollama, ComfyUI, Piper, Blender, and FFmpeg with bounded live checks, capability reporting, version tracking, saved connection settings, and useful unavailable/error states.

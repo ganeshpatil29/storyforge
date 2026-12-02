@@ -197,3 +197,20 @@ export interface AudioGenerateRequest {
   create_subtitles: boolean; timeout_seconds?: number;
 }
 export interface AudioGenerationResult { job_id: string; job_status: string; take: AudioTake | null; error_message: string | null }
+
+export interface AnimationScene {
+  id: string; project_id: string; episode_id: string | null; title: string; character_asset_version_id: string;
+  location_asset_version_id: string; current_version: number;
+  config: { action: "idle" | "walk" | "run" | "gesture"; duration_seconds: number; fps: 24 | 30;
+    position: [number, number, number]; rotation_degrees: [number, number, number];
+    camera_motion: "static" | "dolly_in" | "pan" | "orbit"; expression: "neutral" | "smile" | "sad" | "angry" | "surprised"; width: number; height: number };
+  created_at: string; updated_at: string;
+}
+export interface AnimationSceneVersion { id: string; scene_id: string; version_number: number; snapshot: Record<string, unknown>; created_at: string }
+export interface AnimationRenderResult {
+  animation_scene_id: string; scene_version: number; blender_version: string; action: string; action_method: string;
+  camera_motion: string; camera_keyframes: number; facial_expression_supported: boolean; rig_detected: boolean;
+  resolution: [number, number]; blend_asset_id: string; blend_asset_version_id: string;
+  preview_start_asset_id: string; preview_start_asset_version_id: string;
+  preview_end_asset_id: string; preview_end_asset_version_id: string;
+}

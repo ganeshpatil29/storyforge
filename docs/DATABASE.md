@@ -83,6 +83,8 @@ Use `alembic revision --autogenerate -m "describe schema change"` to propose lat
 - `PUT /api/v1/characters/{id}/voice-assignment`: assign a same-project voice profile and create a new immutable character profile version.
 - `POST /api/v1/projects/{id}/audio/generate`: generate local pronunciation/narration/dialogue audio from an installed, enabled Piper CLI and user-registered Hindi model.
 - `GET /api/v1/projects/{id}/audio/takes`: list audio line versions, measured durations, estimated timings, and exact WAV/SRT download URLs.
+- `GET|POST /api/v1/projects/{id}/animation/scenes`, `GET|PUT /api/v1/animation/scenes/{scene_id}`, and `GET /api/v1/animation/scenes/{scene_id}/versions`: manage immutable animation scene versions pinned to exact character and location asset versions.
+- `POST /api/v1/animation/scenes/{scene_id}/render` and `GET /api/v1/animation/scenes/{scene_id}/renders`: create and inspect durable Blender render jobs.
 
 Project deletion removes its episodes and approvals through foreign-key rules. Jobs remain as history with project and episode references cleared; job events remain attached to those jobs. Episode progress is the average progress of its non-cancelled jobs and is zero when no jobs exist.
 

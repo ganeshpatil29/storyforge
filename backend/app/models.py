@@ -326,6 +326,28 @@ class AssetVersion(Base):
     asset: Mapped[Asset] = relationship(back_populates="versions")
 
 
+class AnimationScene(TimestampMixin, Base):
+    __tablename__ = "animation_scenes"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    project_id: Mapped[str] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    episode_id: Mapped[str | None] = mapped_column(ForeignKey("episodes.id", ondelete="SET NULL"), index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    character_asset_version_id: Mapped[str] = mapped_column(ForeignKey("asset_versions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    location_asset_version_id: Mapped[str] = mapped_column(ForeignKey("asset_versions.id", ondelete="RESTRICT"), nullable=False, index=True)
+    current_version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    scene_config: Mapped[dict] = mapped_column(JSON, nullable=False)
+
+
+class AnimationSceneVersion(Base):
+    __tablename__ = "animation_scene_versions"
+    __table_args__ = (UniqueConstraint("scene_id", "version_number", name="uq_animation_scene_version_number"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    scene_id: Mapped[str] = mapped_column(ForeignKey("animation_scenes.id", ondelete="CASCADE"), nullable=False, index=True)
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    snapshot: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc, nullable=False)
+
+
 class VoiceProfile(TimestampMixin, Base):
     __tablename__ = "voice_profiles"
     __table_args__ = (UniqueConstraint("project_id", "name", name="uq_voice_profile_project_name"),)

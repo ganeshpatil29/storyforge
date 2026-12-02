@@ -181,6 +181,7 @@ class JobQueueService:
                 update(Job).where(Job.id == job_id, Job.status == "queued", Job.available_at <= now, Job.attempt_count < Job.max_attempts)
                 .values(status="running", worker_id=worker, lease_token=token, heartbeat_at=now, started_at=now,
                     finished_at=None, attempt_count=Job.attempt_count + 1, error_message=None, error_details=None)
+                .execution_options(synchronize_session=False)
                 .returning(Job.id)
             ).scalar_one_or_none()
             if claimed_id is None:

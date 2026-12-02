@@ -1,0 +1,38 @@
+.animation-page { gap: 20px; }
+.animation-project { display: grid; gap: 6px; min-width: 210px; color: var(--muted, #748093); font-size: 12px; font-weight: 600; }
+.animation-project select, .animation-panel input, .animation-panel select { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid var(--line, #dce2eb); border-radius: 9px; background: var(--surface, #fff); color: var(--text, #192130); font: inherit; }
+.animation-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); align-items: start; gap: 18px; }
+.animation-panel, .animation-scenes { display: grid; gap: 16px; padding: 22px; min-width: 0; }
+.animation-panel > label, .animation-grid > label { display: grid; gap: 6px; color: var(--text, #192130); font-size: 13px; font-weight: 600; }
+.animation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.animation-version { color: var(--muted, #748093); font-size: 12px; white-space: nowrap; }
+.animation-transform { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--line, #e6eaf0); border-radius: 11px; }
+.animation-transform legend { padding: 0 5px; color: var(--muted, #748093); font-size: 12px; font-weight: 600; }
+.animation-transform label { display: grid; gap: 5px; color: var(--muted, #748093); font-size: 12px; }
+.animation-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.animation-note { margin: 0; color: var(--muted, #748093); font-size: 12px; line-height: 1.55; }
+.animation-scene-list, .animation-render-list { display: grid; gap: 10px; }
+.animation-scene-item { display: grid; gap: 4px; width: 100%; padding: 12px; text-align: left; border: 1px solid var(--line, #e6eaf0); border-radius: 10px; background: var(--surface, white); color: var(--text, #192130); cursor: pointer; }
+.animation-scene-item.selected { border-color: #6577e8; background: #f4f5ff; }
+.animation-scene-item span, .animation-render small { color: var(--muted, #748093); font-size: 12px; }
+.animation-jobs-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 15px; border-top: 1px solid var(--line, #e6eaf0); }
+.animation-jobs-heading h3 { margin: 0; font-size: 14px; }
+.animation-render { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line, #e6eaf0); border-radius: 10px; }
+.animation-render > div:first-child { display: grid; gap: 3px; }
+.animation-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.animation-previews figure { margin: 0; overflow: hidden; border: 1px solid var(--line, #e6eaf0); border-radius: 8px; background: #f4f6f9; }
+.animation-previews img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.animation-previews figcaption { padding: 6px 8px; color: var(--muted, #748093); font-size: 11px; }
+.animation-download { width: fit-content; color: #4b5ed2; font-size: 13px; font-weight: 600; }
+.animation-review { display: grid; gap: 8px; padding-top: 9px; border-top: 1px solid var(--line, #e6eaf0); }
+.animation-review > span { color: var(--muted, #748093); font-size: 12px; text-transform: capitalize; }
+.animation-review > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.animation-review button { min-height: 32px; padding: 6px 9px; font-size: 11px; }
+.animation-empty { padding: 28px; color: var(--muted, #748093); }
+.animation-empty p { margin: 6px 0 0; font-size: 13px; }
+.animation-alert { padding: 14px 16px; border: 1px solid; border-radius: 11px; font-size: 13px; }
+.animation-alert p { margin: 5px 0 10px; }
+.animation-error { border-color: #f3c7c7; background: #fff6f6; color: #8d3030; }
+.animation-notice { border-color: #bee6ce; background: #f1fbf5; color: #286b43; }
+@media (max-width: 1000px) { .animation-layout { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .animation-page .page-heading { display: grid; } .animation-project { width: 100%; } .animation-grid { grid-template-columns: 1fr; } .animation-panel, .animation-scenes { padding: 16px; } }

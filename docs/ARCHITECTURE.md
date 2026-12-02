@@ -63,6 +63,10 @@ Each episode can have one storyboard with ordered production scenes and ordered 
 
 The initial speech adapter runs a separately installed local Piper CLI with an already-present Hindi ONNX voice profile. Project profiles store model/config/model-card paths, the user's license label, and a license-reviewed flag. The CLI is invoked with an argument array and `shell=False`; user text is never interpreted as Python, a script, or shell code. Voice profiles can be assigned to same-project characters through a new immutable character version. TTS jobs persist errors and results; audio and generated SRT subtitles are stored through the asset/version system, with approvals linked to each exact version. Duration is measured from WAV frame count and sample rate. Sentence subtitle timing is estimated proportionally from text length and explicitly marked as not phoneme-aligned. See `docs/VOICE_AND_AUDIO.md` for model/license comparison and setup; the application neither downloads TTS models nor claims a Hindi model will sound natural before listening tests.
 
+## 3D animation engine
+
+Animation scenes are stored as immutable SQLite versions and pin one character asset version plus one location asset version. A persistent Blender job receives a validated JSON contract and invokes only the bundled `animate_scene.py` script; arbitrary story/script text is never interpreted as code. The runner creates basic keyed motion, camera movement, lighting, start/end PNG previews, saves and reopens a `.blend`, and writes a manifest. The backend validates output paths and signatures, registers media on disk, and creates pending approvals for every exact output version. Rig-bone motion and facial shape keys are conditional on imported asset contents; lip-sync and advanced animation are not claimed. See `docs/ANIMATION_ENGINE.md`.
+
 ## Development modes
 
 - Browser: run API and `npm run dev` independently.

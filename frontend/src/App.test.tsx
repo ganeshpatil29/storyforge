@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import App from "./App";
 import ProjectManager from "./ProjectManager";
+import AnimationManager from "./AnimationManager";
 
 afterEach(() => {
   cleanup();
@@ -74,5 +75,23 @@ describe("dashboard", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Create episode" }));
     expect(await screen.findByText("The First Light")).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/v1/projects/p1/episodes"), expect.objectContaining({ method: "POST" }));
+  });
+});
+
+describe("animation workspace", () => {
+  it("loads the selected project and shows an honest empty animation state", async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/api/v1/projects/p1/animation/scenes")) return response({ data: [] });
+      if (url.endsWith("/api/v1/projects/p1/assets")) return response({ data: [] });
+      if (url.endsWith("/api/v1/approvals?project_id=p1")) return response({ data: [] });
+      return response({ data: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<AnimationManager projects={[{ id: "p1", name: "River Lantern", description: null, status: "active", language: "hi", genre: "drama", target_duration_minutes: 8, creative_guidelines: "" }]} selectedProject="p1" onSelectProject={() => undefined} />);
+    expect(await screen.findByText("No saved animation scenes for this project yet.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Animation" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save scene" })).toBeDisabled();
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/v1/projects/p1/animation/scenes"), undefined);
   });
 });

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import select, text
@@ -38,6 +38,8 @@ from .blender_schemas import BlenderTestSceneRequest
 from .blender_service import BlenderIntegrationService
 from .voice_schemas import AudioGenerateRequest, AudioGenerationRead, AudioTakeRead, CharacterVoiceAssignment, VoiceProfileCreate, VoiceProfileRead
 from .voice_service import VoiceStudioService
+from .animation_schemas import AnimationSceneRead, AnimationSceneVersionRead, AnimationSceneWrite, AnimationRenderRequest
+from .animation_service import AnimationService
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -329,6 +331,53 @@ def check_provider(provider_key: str, session: Session = Depends(get_session)) -
 @app.get("/api/v1/blender/status", response_model=ApiResponse[ProviderRead])
 def blender_status(session: Session = Depends(get_session)) -> ApiResponse[ProviderRead]:
     return ApiResponse(data=ProviderRead(**BlenderIntegrationService(session).health()))
+
+
+def _run_animation_render(job_id: str) -> None:
+    with SessionLocal() as session:
+        AnimationService(session).run_render(job_id)
+
+
+@app.get("/api/v1/projects/{project_id}/animation/scenes", response_model=ApiResponse[list[AnimationSceneRead]])
+def list_animation_scenes(project_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[AnimationSceneRead]]:
+    return ApiResponse(data=AnimationService(session).list_scenes(project_id))
+
+
+@app.post("/api/v1/projects/{project_id}/animation/scenes", response_model=ApiResponse[AnimationSceneRead], status_code=201)
+def create_animation_scene(project_id: str, data: AnimationSceneWrite, session: Session = Depends(get_session)) -> ApiResponse[AnimationSceneRead]:
+    return ApiResponse(data=AnimationService(session).create_scene(project_id, data))
+
+
+@app.get("/api/v1/animation/scenes/{scene_id}", response_model=ApiResponse[AnimationSceneRead])
+def get_animation_scene(scene_id: str, session: Session = Depends(get_session)) -> ApiResponse[AnimationSceneRead]:
+    service = AnimationService(session)
+    return ApiResponse(data=service._read(service.get_scene(scene_id)))
+
+
+@app.put("/api/v1/animation/scenes/{scene_id}", response_model=ApiResponse[AnimationSceneRead])
+def update_animation_scene(scene_id: str, data: AnimationSceneWrite, session: Session = Depends(get_session)) -> ApiResponse[AnimationSceneRead]:
+    return ApiResponse(data=AnimationService(session).update_scene(scene_id, data))
+
+
+@app.get("/api/v1/animation/scenes/{scene_id}/versions", response_model=ApiResponse[list[AnimationSceneVersionRead]])
+def list_animation_scene_versions(scene_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[AnimationSceneVersionRead]]:
+    return ApiResponse(data=AnimationService(session).versions(scene_id))
+
+
+@app.get("/api/v1/animation/scenes/{scene_id}/renders", response_model=ApiResponse[list[JobRead]])
+def list_animation_renders(scene_id: str, session: Session = Depends(get_session)) -> ApiResponse[list[JobRead]]:
+    service = AnimationService(session)
+    service.get_scene(scene_id)
+    rows = session.scalars(select(Job).where(Job.kind == "blender_animation_render").order_by(Job.created_at.desc()).limit(100))
+    jobs = [job for job in rows if (job.input_data or {}).get("animation_scene_id") == scene_id]
+    return ApiResponse(data=[JobRead.model_validate(job) for job in jobs])
+
+
+@app.post("/api/v1/animation/scenes/{scene_id}/render", response_model=ApiResponse[JobRead], status_code=202)
+def render_animation_scene(scene_id: str, background_tasks: BackgroundTasks, data: AnimationRenderRequest, session: Session = Depends(get_session)) -> ApiResponse[JobRead]:
+    job = AnimationService(session).queue_render(scene_id, data.timeout_seconds)
+    background_tasks.add_task(_run_animation_render, job.id)
+    return ApiResponse(data=JobRead.model_validate(job))
 
 
 @app.post("/api/v1/projects/{project_id}/blender/test-scene", response_model=ApiResponse[JobRead], status_code=201)

@@ -8,6 +8,7 @@
 - Use migrations for database schema changes. Keep media files on disk and metadata in SQLite.
 - Do not execute user story text as code or pass untrusted strings to a shell.
 - Blender automation must use bundled, trusted application scripts and a validated versioned JSON contract; never execute user-provided Blender/Python script text.
+- Animation scenes must pin exact character and location asset versions; validate Blender `.blend` and preview outputs before registering them, and keep completed creative outputs pending human approval. Describe rig-dependent motion and facial controls only when detected; do not claim lip-sync or advanced animation.
 - Never download voice models automatically. Review and record each voice model's own license and training provenance; evaluate Hindi pronunciation and audio quality by listening instead of assuming support means natural speech.
 - Preserve user work and existing installations. Do not overwrite project data or reinstall working software unnecessarily.
 - Report failed checks honestly; never claim a feature or provider works without evidence.

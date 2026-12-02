@@ -64,6 +64,8 @@ For Blender detection, trusted scene templates, and the local preview-scene API 
 
 For Hindi TTS setup, model/license evaluation, voice profiles, audio versions, and the limits of estimated subtitle timing, see [docs/VOICE_AND_AUDIO.md](docs/VOICE_AND_AUDIO.md).
 
+For versioned animation scenes, supported basic actions, Blender render jobs, and current rig/facial limitations, see [docs/ANIMATION_ENGINE.md](docs/ANIMATION_ENGINE.md).
+
 ## Architecture
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE.md](docs/DATABASE.md), and [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md). There are no paid dependencies in this foundation. AI providers and production stages are not implemented yet.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATABASE.md](docs/DATABASE.md), and [docs/DEVELOPMENT_STATUS.md](docs/DEVELOPMENT_STATUS.md). There are no paid dependencies in this foundation. Local generation features require their respective installed providers.
