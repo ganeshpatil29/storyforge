@@ -206,6 +206,7 @@ class ProviderRead(BaseModel):
     capabilities: list[str]
     message: str
     base_url: str | None
+    executable_path: str | None = None
     timeout_seconds: int
     models: list[str] = Field(default_factory=list)
 
@@ -214,6 +215,7 @@ class ProviderUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     enabled: bool
     base_url: str | None = Field(default=None, max_length=300)
+    executable_path: str | None = Field(default=None, max_length=1024)
     timeout_seconds: int = Field(default=3, ge=1, le=20)
 
 

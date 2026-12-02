@@ -64,6 +64,7 @@ export interface ProviderStatus {
   version: string | null;
   last_seen_version: string | null;
   models: string[];
+  executable_path?: string | null;
 }
 
 export interface StoryCharacter { name: string; role: string; description: string; motivation: string }

@@ -1,6 +1,6 @@
 # StoryForge AI
 
-StoryForge AI is a local-first Windows desktop foundation for an automated Hindi storytelling production workflow. The user-facing role is monitoring, review, feedback, and approval. This repository provides a React/Vite interface, FastAPI and SQLite backend, Tauri 2 desktop shell, project and episode management, local-provider readiness checks, structured story development, character and location studios, and versioned scene and shot planning. Provider-backed generation and later production workspaces remain dependent on local tools and future implementation.
+StoryForge AI is a local-first Windows desktop foundation for an automated Hindi storytelling production workflow. The user-facing role is monitoring, review, feedback, and approval. This repository provides a React/Vite interface, FastAPI and SQLite backend, Tauri 2 desktop shell, project and episode management, local-provider readiness checks, structured story development, character and location studios, versioned scene and shot planning, and a trusted-script Blender scene/render integration. Blender must be installed locally to run Blender jobs; no Blender or model downloads are automatic.
 
 ## Requirements
 
@@ -59,6 +59,8 @@ Frontend checks: `npm test`. Backend checks: from `backend`, run `..\.venv\Scrip
 ## Storage and job workflow
 
 Assets are stored on disk; SQLite holds their metadata and version checksums. See [docs/DATABASE.md](docs/DATABASE.md) for asset import, version retrieval, integrity verification, backups, restore, job queue, and approval API routes. Apply current Alembic migrations before starting the API.
+
+For Blender detection, trusted scene templates, and the local preview-scene API workflow, see [docs/BLENDER_INTEGRATION.md](docs/BLENDER_INTEGRATION.md).
 
 ## Architecture
 

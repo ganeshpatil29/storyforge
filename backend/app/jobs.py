@@ -166,6 +166,41 @@ class JobQueueService:
                 return None
             raise
 
+    def claim_specific(self, job_id: str, worker_id: str) -> Job:
+        worker = worker_id.strip()
+        if not worker or len(worker) > 120:
+            raise HTTPException(status_code=422, detail="A valid worker identifier is required.")
+        token = str(uuid.uuid4())
+        now = now_utc()
+        with self.session.begin():
+            job = self.session.get(Job, job_id)
+            if job is None:
+                raise HTTPException(status_code=404, detail="Job not found.")
+            attempt = job.attempt_count + 1
+            claimed_id = self.session.execute(
+                update(Job).where(Job.id == job_id, Job.status == "queued", Job.available_at <= now, Job.attempt_count < Job.max_attempts)
+                .values(status="running", worker_id=worker, lease_token=token, heartbeat_at=now, started_at=now,
+                    finished_at=None, attempt_count=Job.attempt_count + 1, error_message=None, error_details=None)
+                .returning(Job.id)
+            ).scalar_one_or_none()
+            if claimed_id is None:
+                raise HTTPException(status_code=409, detail="Blender job could not be claimed; inspect its current state before retrying.")
+            # Core UPDATE may leave an already-loaded Job instance unchanged.
+            # Apply the known lease values so the worker gets its token without
+            # issuing a refresh query that would open a transaction.
+            job.status = "running"
+            job.worker_id = worker
+            job.lease_token = token
+            job.heartbeat_at = now
+            job.started_at = now
+            job.finished_at = None
+            job.attempt_count = attempt
+            job.error_message = None
+            job.error_details = None
+            self._event(job, "claimed", f"Job claimed by {worker}.", {"worker_id": worker, "attempt": job.attempt_count})
+            self.session.flush()
+        return job
+
     def _leased_job(self, job_id: str, worker_id: str, lease_token: str) -> Job:
         job = self.get(job_id)
         if job.status != "running" or job.worker_id != worker_id or not job.lease_token or not secrets_equal(job.lease_token, lease_token):

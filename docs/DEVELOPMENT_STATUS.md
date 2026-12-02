@@ -1,5 +1,16 @@
 # Development status
 
+## Phase 12 — Blender integration
+
+- Added Blender detection across configured paths, `PATH`, Windows registry registrations, and common install folders, plus version checks and a provider executable-path setting.
+- Added a strict Pydantic request schema and versioned JSON contract. The backend runs only its bundled trusted Blender script with background/factory mode, `--disable-autoexec`, no shell, a bounded timeout, and project-scoped asset imports.
+- Added `test_scene` and `studio_stage` scene templates with camera, lighting, reusable asset imports, `.blend` saving, PNG preview rendering, and a result manifest.
+- Added output signature/path/dimension validation, captured stdout/stderr logs, recoverable job tracking, project asset version registration, and pending human approvals for both outputs.
+- Added API status, test-scene, and job-log routes plus a Blender executable path control on the Providers page.
+- Backend suite: 24 passed. Frontend suite: 4 passed. TypeScript production build and Python compilation pass. Blender integration tests cover provider detection/configuration, contract restrictions, subprocess options, output validation, asset approvals, logs, and failure capture. Blender was not found by the full discovery check on the development machine, so a real scene/render has not yet been run here.
+
+Updated: 2026-12-02
+
 ## Phase 11 — Storyboard and scene manager
 
 - Added episode storyboard records with ordered scenes, character/location links, dialogue, narration, sound notes, and ordered shots.

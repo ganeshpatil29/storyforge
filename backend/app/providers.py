@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlsplit
 
@@ -119,13 +121,100 @@ class ExecutableAdapter:
         return text.splitlines()[0][:200], [self.capability], f"{self.executable} is installed and responded to its version check.", []
 
 
+class BlenderAdapter:
+    spec = ProviderSpec("blender", "Blender", "blender_automation", "Local Blender scene creation, asset import, and preview rendering")
+
+    @staticmethod
+    def _registered_candidates() -> list[Path]:
+        candidates: list[Path] = []
+        if os.name == "nt":
+            try:
+                import winreg
+                key_roots = (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE)
+                app_paths = (r"Software\Microsoft\Windows\CurrentVersion\App Paths\blender.exe",)
+                uninstall = r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
+                for hive in key_roots:
+                    for subkey in app_paths:
+                        try:
+                            with winreg.OpenKey(hive, subkey) as key:
+                                candidates.append(Path(winreg.QueryValue(key, None)))
+                        except OSError:
+                            pass
+                    try:
+                        with winreg.OpenKey(hive, uninstall) as root:
+                            for index in range(winreg.QueryInfoKey(root)[0]):
+                                try:
+                                    name = winreg.EnumKey(root, index)
+                                    with winreg.OpenKey(root, name) as item:
+                                        display_name = str(winreg.QueryValueEx(item, "DisplayName")[0])
+                                        install = Path(str(winreg.QueryValueEx(item, "InstallLocation")[0]))
+                                    if "blender" in display_name.casefold():
+                                        candidates.extend((install / "blender.exe", install / "Blender.exe"))
+                                except OSError:
+                                    continue
+                    except OSError:
+                        pass
+            except ImportError:
+                pass
+        roots = [os.environ.get(name) for name in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA", "APPDATA")]
+        for raw_root in roots:
+            if not raw_root:
+                continue
+            root = Path(raw_root)
+            candidates.extend((root / "Blender Foundation" / "Blender" / "blender.exe", root / "Programs" / "Blender" / "blender.exe"))
+            try:
+                for folder in root.glob("Blender*/*/blender.exe"):
+                    candidates.append(folder)
+                for folder in (root / "Blender Foundation" / "Blender").glob("*/blender.exe"):
+                    candidates.append(folder)
+            except OSError:
+                continue
+        for app_paths in os.environ.get("PATH", "").split(os.pathsep):
+            if app_paths:
+                candidates.append(Path(app_paths) / ("blender.exe" if os.name == "nt" else "blender"))
+        return candidates
+
+    @classmethod
+    def discover(cls, configured_path: str | None = None) -> Path | None:
+        candidates: list[Path] = []
+        if configured_path:
+            candidates.append(Path(configured_path).expanduser())
+        on_path = shutil.which("blender")
+        if on_path:
+            candidates.append(Path(on_path))
+        candidates.extend(cls._registered_candidates())
+        seen: set[str] = set()
+        for candidate in candidates:
+            try:
+                resolved = candidate.resolve(strict=True)
+                key = str(resolved).casefold()
+                if key in seen or not resolved.is_file() or resolved.name.casefold() not in {"blender", "blender.exe"}:
+                    continue
+                seen.add(key)
+                return resolved
+            except (OSError, RuntimeError):
+                continue
+        return None
+
+    def check(self, executable_path: str | None, timeout_seconds: int) -> tuple[str, list[str], str, list[str]]:
+        executable = self.discover(executable_path)
+        if executable is None:
+            raise FileNotFoundError("Blender was not found on PATH, in registered installations, or at the configured executable path.")
+        result = subprocess.run([str(executable), "--version"], capture_output=True, text=True, timeout=timeout_seconds, check=False, shell=False, env=os.environ.copy())
+        output = (result.stdout or result.stderr).strip()
+        if result.returncode != 0 or not output:
+            raise RuntimeError(f"Blender version check failed (exit {result.returncode}).")
+        version = next((line.strip() for line in output.splitlines() if line.strip()), "Blender version unknown")[:200]
+        return version, ["trusted_script_execution", "test_scene", "blend_save", "preview_render", "asset_import"], f"Detected Blender at {executable}; version check succeeded.", []
+
+
 class ProviderRegistry:
     def __init__(self) -> None:
         self.adapters: dict[str, ProviderAdapter] = {
             "ollama": OllamaAdapter(),
             "comfyui": ComfyUIAdapter(),
             "piper": ExecutableAdapter(ProviderSpec("piper", "Piper", "text_to_speech", "Local Piper text-to-speech command"), "piper", "synthesize"),
-            "blender": ExecutableAdapter(ProviderSpec("blender", "Blender", "blender_automation", "Local Blender Python automation command"), "blender", "background_render"),
+            "blender": BlenderAdapter(),
             "ffmpeg": ExecutableAdapter(ProviderSpec("ffmpeg", "FFmpeg", "audio_processing", "Local FFmpeg media processing command"), "ffmpeg", "transcode"),
         }
 
@@ -154,7 +243,8 @@ class ProviderRegistry:
         capabilities: list[str] = []
         models: list[str] = []
         try:
-            version, capabilities, message, models = adapter.check(config.get("base_url"), timeout)
+            target = config.get("executable_path") if key == "blender" else config.get("base_url")
+            version, capabilities, message, models = adapter.check(target, timeout)
             status = "available"
             error = None
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, urllib.error.URLError, json.JSONDecodeError) as exc:
@@ -172,10 +262,11 @@ class ProviderRegistry:
             "version": version, "last_seen_version": runtime.get("last_seen_version"),
             "last_checked_at": checked_at, "capabilities": capabilities, "message": message,
             "base_url": config.get("base_url", adapter.spec.default_url), "models": models,
+            "executable_path": config.get("executable_path"),
             "timeout_seconds": timeout,
         }
 
-    def configure(self, session: Session, key: str, enabled: bool, base_url: str | None, timeout_seconds: int) -> dict:
+    def configure(self, session: Session, key: str, enabled: bool, base_url: str | None, timeout_seconds: int, executable_path: str | None = None) -> dict:
         if key not in self.adapters:
             raise HTTPException(status_code=404, detail="Unknown provider.")
         if not 1 <= timeout_seconds <= 20:
@@ -186,9 +277,16 @@ class ProviderRegistry:
                 _local_url(base_url, spec.default_url or "")
             except ValueError as exc:
                 raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if key == "blender" and executable_path:
+            resolved = BlenderAdapter.discover(executable_path)
+            if resolved is None:
+                raise HTTPException(status_code=422, detail="Configured Blender path is not a valid Blender executable.")
+            executable_path = str(resolved)
         row = self._record(session, key)
         prior = dict(row.configuration or {})
         prior.update({"base_url": base_url.rstrip("/") if base_url and key in {"ollama", "comfyui"} else None, "timeout_seconds": timeout_seconds})
+        if key == "blender":
+            prior["executable_path"] = executable_path
         row.configuration = prior
         row.enabled = enabled
         row.kind = spec.category

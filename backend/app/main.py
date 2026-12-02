@@ -34,6 +34,8 @@ from .story_schemas import StoryDetailRead, StoryEditRequest, StoryGenerateReque
 from .story_service import StoryService
 from .storyboard_service import StoryboardService
 from .storyboard_schemas import GenerateStoryboardRequest, ReorderRequest, SceneCreate, SceneRead, SceneUpdate, ShotCreate, ShotRead, ShotUpdate, StoryboardRead, StoryboardVersionRead
+from .blender_schemas import BlenderTestSceneRequest
+from .blender_service import BlenderIntegrationService
 
 @asynccontextmanager
 async def lifespan(application: FastAPI):
@@ -322,9 +324,25 @@ def check_provider(provider_key: str, session: Session = Depends(get_session)) -
     return ApiResponse(data=ProviderRead(**provider_registry.check(session, provider_key)))
 
 
+@app.get("/api/v1/blender/status", response_model=ApiResponse[ProviderRead])
+def blender_status(session: Session = Depends(get_session)) -> ApiResponse[ProviderRead]:
+    return ApiResponse(data=ProviderRead(**BlenderIntegrationService(session).health()))
+
+
+@app.post("/api/v1/projects/{project_id}/blender/test-scene", response_model=ApiResponse[JobRead], status_code=201)
+def create_blender_test_scene(project_id: str, data: BlenderTestSceneRequest, session: Session = Depends(get_session)) -> ApiResponse[JobRead]:
+    job = BlenderIntegrationService(session).run_test_scene(project_id, data)
+    return ApiResponse(data=JobRead.model_validate(job))
+
+
+@app.get("/api/v1/blender/jobs/{job_id}/logs", response_model=ApiResponse[dict[str, str | None]])
+def get_blender_job_logs(job_id: str, session: Session = Depends(get_session)) -> ApiResponse[dict[str, str | None]]:
+    return ApiResponse(data=BlenderIntegrationService(session).job_logs(job_id))
+
+
 @app.put("/api/v1/providers/{provider_key}", response_model=ApiResponse[ProviderRead])
 def configure_provider(provider_key: str, data: ProviderUpdate, session: Session = Depends(get_session)) -> ApiResponse[ProviderRead]:
-    configured = provider_registry.configure(session, provider_key, data.enabled, data.base_url, data.timeout_seconds)
+    configured = provider_registry.configure(session, provider_key, data.enabled, data.base_url, data.timeout_seconds, data.executable_path)
     return ApiResponse(data=ProviderRead(**configured))
 
 
