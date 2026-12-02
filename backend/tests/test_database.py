@@ -88,3 +88,20 @@ def test_missing_local_provider_is_reported_unavailable(client, monkeypatch):
     assert response.status_code == 200
     assert response.json()["data"]["status"] == "unavailable"
     assert "not running" in response.json()["data"]["message"]
+
+
+def test_desktop_shutdown_requires_private_token(client, monkeypatch):
+    from types import SimpleNamespace
+    from app.main import app
+
+    monkeypatch.setenv("STORYFORGE_SHUTDOWN_TOKEN", "test-only-secret")
+    server = SimpleNamespace(should_exit=False)
+    app.state.uvicorn_server = server
+    try:
+        denied = client.post("/api/v1/desktop/shutdown")
+        assert denied.status_code == 403
+        allowed = client.post("/api/v1/desktop/shutdown", headers={"x-storyforge-shutdown-token": "test-only-secret"})
+        assert allowed.status_code == 200
+        assert server.should_exit is True
+    finally:
+        delattr(app.state, "uvicorn_server")

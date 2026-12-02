@@ -53,7 +53,7 @@ For the desktop shell, keep the backend running and use:
 npm run desktop:dev
 ```
 
-Production frontend build: `npm run build`. Desktop packaging: `npm run desktop:build`.
+Production frontend build: `npm run build`. Windows desktop installer packaging: `npm run desktop:build` (see [Windows packaging](docs/WINDOWS_PACKAGING.md)).
 Frontend checks: `npm test`. Backend checks: from `backend`, run `..\.venv\Scripts\python.exe -m pytest -q`.
 
 ## Storage and job workflow

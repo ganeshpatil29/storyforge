@@ -1,4 +1,6 @@
 import logging
+import hmac
+import os
 import shutil
 import sqlite3
 import uuid
@@ -81,6 +83,19 @@ async def request_logging(request: Request, call_next):  # type: ignore[no-untyp
 def health(session: Session = Depends(get_session)) -> ApiResponse[HealthData]:
     session.execute(text("SELECT 1"))
     return ApiResponse(data=HealthData(status="ok", service=settings.app_name, api_version=app.version, database="ok"))
+
+
+@app.post("/api/v1/desktop/shutdown", response_model=ApiResponse[dict[str, bool]])
+def desktop_shutdown(request: Request) -> ApiResponse[dict[str, bool]]:
+    expected = os.getenv("STORYFORGE_SHUTDOWN_TOKEN", "")
+    provided = request.headers.get("x-storyforge-shutdown-token", "")
+    if not expected or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=403, detail="Desktop shutdown is not authorized.")
+    server = getattr(app.state, "uvicorn_server", None)
+    if server is None:
+        raise HTTPException(status_code=503, detail="The desktop-managed server is unavailable.")
+    server.should_exit = True
+    return ApiResponse(data={"shutting_down": True})
 
 
 @app.get("/api/v1/system/status", response_model=ApiResponse[SystemStatus])

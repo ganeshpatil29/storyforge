@@ -15,5 +15,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.log
+packaging/stage/**
+!packaging/stage/resources/
+!packaging/stage/resources/backend/
+!packaging/stage/resources/backend/README.md
+packaging/installer-source/
 .DS_Store
 Thumbs.db

@@ -1,5 +1,16 @@
 # Development status
 
+## Phase 18 — Windows desktop packaging
+
+- Added a Windows per-user setup executable that embeds the production Tauri desktop app and CPython 3.12 backend runtime; it does not require Python, Node, Rust or MSVC on the installed user machine. FFmpeg and creative AI providers remain optional local dependencies.
+- Packaged startup applies migrations after creating an integrity-checked SQLite backup when the schema is behind, then starts FastAPI on loopback. Backend logs go under the user app-data logs directory; application exit requests authenticated graceful Uvicorn shutdown with a timeout fallback.
+- Setup creates Start Menu/uninstall entries, supports per-user upgrades, rolls app files back on setup failure, and keeps the database/media outside the installation directory. Normal uninstall preserves project data.
+- Built `dist/installers/StoryForgeAI-Setup-0.1.0.exe` (52.2 MB). The isolated actual-installer check passed install, backend/database health, project create, upgrade persistence, graceful shutdown, and data-preserving uninstall.
+- Backend suite: 39 passed, including shutdown authorization and pre-upgrade backup. Frontend production build passed. Release Rust/Tauri and standalone installer compile passed.
+- A separate clean Windows user/VM was unavailable, so clean-user profile acceptance remains unverified. WebView2 Evergreen Runtime is a target prerequisite; the installer detects it and points to Microsoft's official installer if absent. The setup is unsigned.
+
+Updated: 2026-12-02
+
 ## Phase 16 — Rendering and export
 
 - Added durable export history linked to the exact project, timeline revision, job, and final asset versions through migration `0013_video_rendering_exports`.
